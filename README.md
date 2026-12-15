@@ -62,6 +62,8 @@ Wyższy bitrate ani konwersja bezstratna nie przywracają utraconej jakości.
 
 ## Prywatność i dane
 
+**Przejrzysty kod źródłowy.** Kod Fali jest publicznie dostępny bez opłat na GitHubie. Każdy może go samodzielnie przejrzeć i zweryfikować. Projekt jest tworzony z myślą o bezpieczeństwie użytkowników, ale nie przeszedł niezależnego audytu bezpieczeństwa.
+
 **Bez logowania, bez kont, bez telemetrii i bez chmury Fali.** Aplikacja nie wymaga logowania do żadnego konta w ramach obsługiwanych funkcji. Nie wysyła autorowi historii, logów, plików ani statystyk użytkowania.
 
 - Pobrane i przekonwertowane pliki pozostają na Twoim komputerze, w wybranym folderze.
