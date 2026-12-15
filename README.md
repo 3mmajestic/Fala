@@ -8,6 +8,8 @@
 
 **Pobierz film, zapisz muzykę lub wyodrębnij dźwięk z własnego MP4.**
 
+*Ciekawostka: dźwięk rozchodzi się w postaci fal. Nazwa Fala nawiązuje do świata muzyki i dźwięku, a jej logo przypomina przebieg sygnału audio.*
+
 Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 
 **[Pobierz Falę v0.2.0 na Windows](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/Fala-Windows-x64.zip)**  ·  [Co nowego](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)  ·  [SHA-256](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/SHA256SUMS.txt)
