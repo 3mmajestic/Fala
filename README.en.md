@@ -13,6 +13,8 @@ Windows 10 and 11 x64  ·  [Polski](README.md) / English
 > [!NOTE]
 > **Development is temporarily paused.** There is no set date for work to resume. Version v0.2.0 remains available. Changes to third-party services may affect search and downloads over time.
 
+> **There is an error that the developer is aware of.** After downloading an .mp4 file, the video fails to display and the player crashes. This will be fixed once work on the project resumes.
+
 [Quick start](#quick-start) · [Formats](#formats-and-quality) · [Logs and retries](#queue-and-logs) · [Privacy](#privacy-and-data) · [Usage](#permitted-use) · [Troubleshooting](#troubleshooting)
 
 ![Fala displaying sample search results with two videos selected for MP4 download at up to 1080p](docs/fala-en.png)
