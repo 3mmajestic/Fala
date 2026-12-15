@@ -84,6 +84,10 @@ Only download material you have permission to use. Follow applicable law and the
 
 [Third-party components and licenses](THIRD_PARTY_NOTICES.md)
 
+**License status:** the source is public for inspection, but no open-source license has been selected for Fala. Third-party components retain their own licenses.
+
+[Copyright](COPYRIGHT.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Distribution compliance](DISTRIBUTION.md)
+
 ## Troubleshooting
 
 - Missing FFmpeg/FFprobe: check their location and restart Fala.
