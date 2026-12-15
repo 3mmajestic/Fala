@@ -86,7 +86,9 @@ Only download material you have permission to use. Follow applicable law and the
 
 **License status:** the source is public for inspection, but no open-source license has been selected for Fala. Third-party components retain their own licenses.
 
-[Copyright](COPYRIGHT.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Distribution compliance](DISTRIBUTION.md)
+Copyright © 2026 3mmajestic (original code and materials). Public inspection does not grant general redistribution permission. Binary release compliance with dependency licenses, particularly Mutagen (GPL), requires review before further distribution.
+
+[Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
 ## Troubleshooting
 
