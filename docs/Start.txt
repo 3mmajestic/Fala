@@ -1,0 +1,30 @@
+FALA   /   Windows x64
+
+1. Rozpakuj archiwum do własnego folderu.
+2. Jeśli masz już ffmpeg.exe i ffprobe.exe w PATH, przejdź do kroku 3.
+   W przeciwnym razie pobierz wersję dla Windows z
+   https://ffmpeg.org/download.html#build-windows
+   i skopiuj oba pliki z katalogu bin obok Fala.exe.
+3. Uruchom Fala.exe. Do wyświetlania okna potrzebujesz WebView2 Runtime.
+   https://developer.microsoft.com/microsoft-edge/webview2/
+
+Wklej link lub wpisz tytuł. Wybierz Audio albo Wideo, zaznacz wyniki
+i kliknij Pobierz. Przycisk Wybierz MP4 służy do konwersji plików z dysku.
+Niektóre materiały YouTube mogą wymagać Deno w PATH.
+
+Przy każdym starcie wybierz język. Ikona globusa pozwala zmienić go w trakcie pracy.
+
+ENGLISH   /   Windows x64
+
+1. Extract the archive to a folder of your choice.
+2. If FFmpeg and FFprobe are already on PATH, continue to step 3.
+   Otherwise download FFmpeg for Windows from
+   https://ffmpeg.org/download.html#build-windows
+   and copy ffmpeg.exe and ffprobe.exe from bin next to Fala.exe.
+3. Open Fala.exe and choose English. Use the globe to change the language.
+   If needed, install Microsoft Edge WebView2 Runtime from
+   https://developer.microsoft.com/microsoft-edge/webview2/
+
+Search for a title or paste a link, select Audio or Video and click Download.
+Choose MP4 extracts audio from files on your computer. Some YouTube videos
+may require Deno on PATH.

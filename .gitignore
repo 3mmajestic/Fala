@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.exe
+*.spec
+build/
+dist/
+*.zip
+.env
+.fala.json
