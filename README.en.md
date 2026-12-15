@@ -77,6 +77,12 @@ In **History**, click the folder icon to locate a file. Download names include a
 
 ## Privacy and data
 
+**Fala has no built-in telemetry or usage analytics.** The app does not send its developer personal data, search queries, download history, logs, crash reports or information about how you use the program. It does not require a Fala account.
+
+The desktop app stores settings and history locally. Online features contact the services you use. Microsoft’s [WebView2 runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy) handles its own diagnostics under Microsoft’s policies and Windows settings.
+
+**When sharing diagnostics**, check terminal output as well as the activity log. Command-line errors may include a complete URL with a temporary access token. File paths may include your Windows username. Keep `.fala.json` private.
+
 | Feature | What happens to your data |
 | --- | --- |
 | Choose MP4 | FFmpeg processes the video on your computer. Fala does not upload it to a conversion service. |

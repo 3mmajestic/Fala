@@ -77,6 +77,12 @@ Jeśli z dziesięciu pobrań nie udały się dwa, możesz ponowić tylko te dwa.
 
 ## Prywatność i dane
 
+**Fala nie zbiera telemetrii ani statystyk korzystania z programu.** Aplikacja nie wysyła autorowi danych osobowych, wyszukiwanych fraz, historii pobrań, logów, raportów o awariach ani informacji o tym, jak korzystasz z programu. Nie wymaga konta w Fali.
+
+Program zapisuje ustawienia i historię lokalnie. Funkcje internetowe łączą się z wybranymi serwisami. Używany do wyświetlania okna składnik [Microsoft WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy) prowadzi własną diagnostykę zgodnie z zasadami Microsoftu i ustawieniami systemu Windows.
+
+**Przed udostępnieniem informacji o błędzie** sprawdź też treść z terminala. Komunikat błędu może zawierać pełny link z tymczasowym kluczem dostępu, a ścieżka do pliku może ujawnić nazwę użytkownika Windows. Zachowaj plik `.fala.json` dla siebie.
+
 | Funkcja | Co dzieje się z danymi |
 | --- | --- |
 | Wybierz MP4 | FFmpeg przetwarza film na komputerze. Fala nie wysyła wybranego nagrania do serwisu konwersji. |

@@ -8,3 +8,17 @@ dist/
 *.zip
 .env
 .fala.json
+
+# Local settings, diagnostics and credentials
+.fala.*.tmp
+.fala.json.*
+*.log
+.env.*
+!.env.example
+cookies.txt
+*.cookies.txt
+.netrc
+_netrc
+*.pfx
+*.p12
+*.key
