@@ -37,6 +37,10 @@ Windows 10 and 11 x64  ·  [Polski](README.md) / English
 
 Paste a link, search YouTube or SoundCloud, or choose a file from your computer. Pick individual items from a playlist and save the same recording as an MP4 video and a separate audio file. **Local MP4 conversion runs on your computer.**
 
+## A personal hobby project
+
+Fala is an independent, non-commercial hobby project by 3mmajestic, created out of passion for technology and learning, with no intention of making money from the application. It is available free of charge, without ads, subscriptions or mandatory Fala accounts. The source code is available in this repository; its use is subject to the applicable licenses. Privacy and security are priorities, but absolute security cannot be guaranteed. Development takes place in spare time, without fixed release dates or guaranteed support.
+
 ## Quick start
 
 1. Download **[Fala-Windows-x64.zip](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)** from **Releases → Assets**. Extract the entire archive to get `Fala.exe` and the bilingual `Start.txt` guide. The EXE includes Python.
