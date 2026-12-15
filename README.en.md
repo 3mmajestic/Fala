@@ -107,6 +107,6 @@ Thank you for your interest!
 
 **Discover MOST too! 🧡**
 
-While Fala development is paused, I'm working on MOST — an app for direct, encrypted file sharing over a local network, intended to be free and open source, without cloud services, ads or mandatory accounts. The project is currently in development.
+MOST is an app in development for encrypted file sharing over a local network.
 
 **[Visit the MOST website](https://3mmajestic.github.io/MOST-Website/)** · [Try the interactive demo](https://3mmajestic.github.io/MOST-Website/demo/)
