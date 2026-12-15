@@ -16,7 +16,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      published: ${{ steps.release_check.outputs.published }}
     steps:
+      # Publishing a draft in GitHub can trigger a tag push for an existing release.
+      - name: Check if the tag already has a release
+        id: release_check
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$tags"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "Release $GITHUB_REF_NAME already exists. Skipping package and draft."
+          fi
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -32,6 +46,7 @@ jobs:
 
   build:
     needs: test
+    if: needs.test.outputs.published != 'true'
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
