@@ -26,11 +26,6 @@ Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 > [!CAUTION]
 > **Występuje błąd z którym developer zapoznał się.** Po pobraniu pliku .mp4 film nie wyświetla się i odtwarzacz się crashuje. Zostanie to naprawione kiedy prace nad projektem zostaną wznowione.
 
-> [!TIP]
-> **Poznaj także MOST! 🧡**
-> Podczas przerwy w rozwoju Fali pracuję nad MOST-em — aplikacją do bezpośredniego, szyfrowanego przesyłania plików w sieci lokalnej, docelowo darmową i open source, bez chmury, reklam i obowiązkowych kont. Projekt jest w fazie rozwoju.
-> **[Odwiedź stronę MOST](https://3mmajestic.github.io/MOST-Website/)** · [Wypróbuj interaktywne demo](https://3mmajestic.github.io/MOST-Website/demo/)
-
 <div align="center">
 
 [Start](#pierwsze-uruchomienie) · [Formaty](#formaty-i-jakość) · [Funkcje](#najważniejsze-funkcje) · [Prywatność](#prywatność-i-dane) · [Zasady korzystania](#zasady-korzystania) · [Pomoc](#pomoc)
@@ -109,3 +104,9 @@ Fala powstała z pasji do programowania i chęci stworzenia czegoś użytecznego
 Dziękuję za zainteresowanie!
 
 — 3mmajestic
+
+**Poznaj także MOST! 🧡**
+
+Podczas przerwy w rozwoju Fali pracuję nad MOST-em — aplikacją do bezpośredniego, szyfrowanego przesyłania plików w sieci lokalnej, docelowo darmową i open source, bez chmury, reklam i obowiązkowych kont. Projekt jest w fazie rozwoju.
+
+**[Odwiedź stronę MOST](https://3mmajestic.github.io/MOST-Website/)** · [Wypróbuj interaktywne demo](https://3mmajestic.github.io/MOST-Website/demo/)
