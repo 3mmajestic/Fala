@@ -26,11 +26,6 @@ Windows 10 and 11 x64  ·  [Polski](README.md) / English
 > [!CAUTION]
 > **There is an error that the developer is aware of.** After downloading an .mp4 file, the video fails to display and the player crashes. This will be fixed once work on the project resumes.
 
-> [!TIP]
-> **Discover MOST too! 🧡**
-> While Fala development is paused, I'm working on MOST — an app for direct, encrypted file sharing over a local network, intended to be free and open source, without cloud services, ads or mandatory accounts. The project is currently in development.
-> **[Visit the MOST website](https://3mmajestic.github.io/MOST-Website/)** · [Try the interactive demo](https://3mmajestic.github.io/MOST-Website/demo/)
-
 <div align="center">
 
 [Quick start](#quick-start) · [Formats](#formats-and-quality) · [Features](#main-features) · [Privacy](#privacy-and-data) · [Usage](#permitted-use) · [Troubleshooting](#troubleshooting)
@@ -109,3 +104,9 @@ Fala was created out of a passion for programming and a desire to build somethin
 Thank you for your interest!
 
 — 3mmajestic
+
+**Discover MOST too! 🧡**
+
+While Fala development is paused, I'm working on MOST — an app for direct, encrypted file sharing over a local network, intended to be free and open source, without cloud services, ads or mandatory accounts. The project is currently in development.
+
+**[Visit the MOST website](https://3mmajestic.github.io/MOST-Website/)** · [Try the interactive demo](https://3mmajestic.github.io/MOST-Website/demo/)
