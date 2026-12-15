@@ -78,15 +78,13 @@ Przed udostępnieniem logów lub komunikatów terminala usuń prywatne ścieżki
 
 ## Zasady korzystania
 
-Fala to darmowy, niezależny projekt hobbystyczny 3mmajestic, bez nastawienia na zysk, reklam i abonamentów. Kod źródłowy jest publicznie dostępny na GitHubie na warunkach obowiązujących licencji. Projekt nie gwarantuje pełnego bezpieczeństwa ani stałego wsparcia.
+Fala to darmowy, niezależny projekt hobbystyczny 3mmajestic, bez nastawienia na zysk, reklam i abonamentów. Kod źródłowy jest publicznie dostępny na GitHubie. Projekt nie gwarantuje pełnego bezpieczeństwa ani stałego wsparcia.
 
 Pobieraj wyłącznie materiały, do których masz odpowiednie uprawnienia. Przestrzegaj prawa i regulaminów [YouTube](https://www.youtube.com/static?template=terms) oraz [SoundCloud](https://soundcloud.com/terms-of-use). Nie obchodź zabezpieczeń ani ograniczeń dostępu. Fala nie jest powiązana z tymi serwisami.
 
-[Komponenty zewnętrzne i licencje](THIRD_PARTY_NOTICES.md)
+[Komponenty zewnętrzne](THIRD_PARTY_NOTICES.md)
 
-**Status licencji:** kod jest publiczny do wglądu, ale nie wybrano jeszcze licencji open source dla Fali. Zewnętrzne komponenty zachowują własne licencje.
-
-Copyright © 2026 3mmajestic (własny kod i materiały). Publiczny wgląd nie oznacza ogólnej zgody na redystrybucję. Zgodność wydania EXE z licencjami zależności, szczególnie Mutagen (GPL), wymaga weryfikacji przed dalszą dystrybucją.
+Copyright © 2026 3mmajestic (własny kod i materiały). Publiczny wgląd nie oznacza ogólnej zgody na redystrybucję.
 
 [Prywatność](PRIVACY.md) · [Bezpieczeństwo](SECURITY.md)
 
