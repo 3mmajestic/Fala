@@ -20,6 +20,8 @@ Windows 10 and 11 x64  ·  [Polski](README.md) / English
 
 > [!NOTE]
 > **Development is temporarily paused.** There is no set date for work to resume. Version v0.2.0 remains available. Changes to third-party services may affect search and downloads over time.
+>
+> There are plans to evolve Fala into a more comprehensive music application in the future. For now, these new features will not be implemented.
 
 > [!CAUTION]
 > **There is an error that the developer is aware of.** After downloading an .mp4 file, the video fails to display and the player crashes. This will be fixed once work on the project resumes.
