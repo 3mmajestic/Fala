@@ -86,7 +86,9 @@ Pobieraj wyłącznie materiały, do których masz odpowiednie uprawnienia. Przes
 
 **Status licencji:** kod jest publiczny do wglądu, ale nie wybrano jeszcze licencji open source dla Fali. Zewnętrzne komponenty zachowują własne licencje.
 
-[Prawa autorskie](COPYRIGHT.md) · [Prywatność](PRIVACY.md) · [Bezpieczeństwo](SECURITY.md) · [Zgodność dystrybucji](DISTRIBUTION.md)
+Copyright © 2026 3mmajestic (własny kod i materiały). Publiczny wgląd nie oznacza ogólnej zgody na redystrybucję. Zgodność wydania EXE z licencjami zależności, szczególnie Mutagen (GPL), wymaga weryfikacji przed dalszą dystrybucją.
+
+[Prywatność](PRIVACY.md) · [Bezpieczeństwo](SECURITY.md)
 
 ## Pomoc
 
