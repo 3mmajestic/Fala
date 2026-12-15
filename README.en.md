@@ -1,4 +1,8 @@
-<h1 align="center"><img src="assets/Fala.png" width="56" height="56" align="absmiddle" alt=""> Fala</h1>
+<p align="center">
+  <img src="assets/Fala.png" width="128" height="128" alt="Fala logo">
+</p>
+
+<h1 align="center">Fala</h1>
 
 <div align="center">
 
