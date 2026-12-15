@@ -107,6 +107,6 @@ Dziękuję za zainteresowanie!
 
 **Poznaj także MOST! 🧡**
 
-Podczas przerwy w rozwoju Fali pracuję nad MOST-em — aplikacją do bezpośredniego, szyfrowanego przesyłania plików w sieci lokalnej, docelowo darmową i open source, bez chmury, reklam i obowiązkowych kont. Projekt jest w fazie rozwoju.
+MOST to rozwijana aplikacja do szyfrowanego przesyłania plików w sieci lokalnej.
 
 **[Odwiedź stronę MOST](https://3mmajestic.github.io/MOST-Website/)** · [Wypróbuj interaktywne demo](https://3mmajestic.github.io/MOST-Website/demo/)
