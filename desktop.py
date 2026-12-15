@@ -1,10 +1,13 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import threading
+from collections import deque
 from pathlib import Path
+from time import strftime
 
 import music_dl as core
 
@@ -55,6 +58,8 @@ class Api:
         self._cancel = threading.Event()
         self._items = []
         self._local = False
+        self._batch = None
+        self._events = deque(maxlen=400)
         self._window = None
         self._state = dict(folder=str(core.DEFAULT_DIR), history=[], jobs=[], busy=False,
                            ffmpeg=core.ffmpeg_ok(), warning="")
@@ -82,9 +87,18 @@ class Api:
         except OSError:
             self._state["warning"] = "saveFailed"
 
-    def state(self):
+    def state(self, include_logs=False):
         with self._lock:
-            return json.loads(json.dumps(self._state))
+            snapshot = json.loads(json.dumps(self._state))
+            if include_logs:
+                snapshot["events"] = list(self._events)
+            return snapshot
+
+    def _record(self, status, title="", detail="", pct=None):
+        # Called under the queue lock. Only the current batch is kept in memory.
+        self._events.append(dict(
+            time=strftime("%H:%M:%S"), status=status, title=title, detail=detail, pct=pct
+        ))
 
     def folder(self):
         import webview
@@ -140,36 +154,80 @@ class Api:
                 raise ValueError("checkFormat")
             items = [self._items[i] for i in indices]
             folder = Path(self._state["folder"])
-            self._cancel.clear()
-            jobs = [dict(title=i["title"], status="waiting", pct=0, codec=codec) for i in items]
-            self._state.update(busy=True, jobs=jobs)
-            threading.Thread(target=self._run, daemon=True,
-                             args=(items, jobs, folder, self._local, codec, quality, tags)).start()
+            self._batch = (items, folder, self._local, codec, quality, tags)
+            self._state["jobs"] = [
+                dict(title=item["title"], status="waiting", pct=None, codec=codec)
+                for item in items
+            ]
+            self._events.clear()
+            self._record("batchStart", detail=f"{len(items)} · {codec.upper()}")
+            self._launch(range(len(items)))
 
-    def _run(self, items, jobs, folder, local, codec, quality, tags):
-        def update(status, pct=0, detail=""):
-            with self._lock:
-                job.update(status=status, pct=min(100, pct), detail=detail)
+    def retry_failed(self):
+        with self._lock:
+            jobs = self._state["jobs"]
+            failed = [i for i, job in enumerate(jobs) if job["status"] == "failed"]
+            if self._state["busy"] or not failed:
+                raise ValueError("checkQueue")
+            for index in failed:
+                jobs[index].update(status="waiting", pct=None, detail="")
+            self._record("retry", detail=str(len(failed)))
+            self._launch(failed)
 
+    def _launch(self, indices):
+        self._cancel.clear()
+        worker = threading.Thread(target=self._run, args=(indices,), daemon=True)
+        self._state["busy"] = True
         try:
-            for item, job in zip(items, jobs):
+            worker.start()
+        except RuntimeError as exc:
+            self._state["busy"] = False
+            for index in indices:
+                self._state["jobs"][index].update(status="failed", detail=str(exc))
+            self._record("failed", detail=str(exc))
+            raise
+
+    def _update(self, job, status, pct=None, detail=""):
+        # yt-dlp diagnostics may contain temporary, signed media links.
+        detail = re.sub(r"https?://\S+", "[URL]", detail, flags=re.I)[:500]
+        if pct is not None:
+            pct = max(0, min(100, pct))
+        with self._lock:
+            if status == "warning":
+                self._record(status, job["title"], detail)
+                return
+            previous = job["pct"]
+            record = job["status"] != status or job.get("detail", "") != detail
+            if pct is not None and (previous is None or pct // 25 != previous // 25):
+                record = True
+            if record:
+                self._record(status, job["title"], detail, pct)
+            job.update(status=status, pct=pct, detail=detail)
+
+    def _run(self, indices):
+        items, folder, local, codec, quality, tags = self._batch
+        jobs = self._state["jobs"]
+        try:
+            for index in indices:
                 if self._cancel.is_set():
                     break
+                item = items[index]
+                job = jobs[index]
                 try:
-                    update("converting" if local else "connecting")
+                    self._update(job, "converting" if local else "connecting")
                     if local:
                         path = convert(Path(item["url"]), folder, codec, quality, self._cancel)
                     else:
                         paths, errors = [], []
                         ok, _ = core.download(
                             [item["url"]], folder, codec, quality, tags,
-                            progress=lambda p, m: update("processing" if p >= 100 else "downloading", p),
+                            on_event=lambda *event: self._update(job, *event),
                             cancel=self._cancel, log=lambda _: None, saved=paths.append,
                             on_error=errors.append,
                             height=int(quality) if codec == "mp4" else 0)
                         path = Path(paths[-1]) if paths and ok else None
                         if not path and not self._cancel.is_set():
-                            update("failed", detail=errors[-1] if errors else "noOutput")
+                            self._update(job, "failed", detail=errors[-1] if errors else "noOutput")
                             continue
                     if path and path.is_file():
                         with self._lock:
@@ -177,15 +235,19 @@ class Api:
                             history.insert(0, dict(title=item["title"], path=str(path), codec=path.suffix[1:]))
                             del history[100:]
                             self._save()
-                        update("done", 100)
+                        self._update(job, "done", 100, path.name)
                     elif not self._cancel.is_set():
-                        update("failed", detail="noOutput")
+                        self._update(job, "failed", detail="noOutput")
                 except Exception as exc:
-                    update("failed", detail=str(exc))
+                    if not self._cancel.is_set():
+                        self._update(job, "failed", detail=str(exc))
         finally:
             with self._lock:
                 if self._cancel.is_set():
                     for row in jobs:
                         if row["status"] not in {"done", "failed"}:
-                            row.update(status="cancelled", pct=0)
+                            row.update(status="cancelled", pct=None, detail="")
+                            self._record("cancelled", row["title"])
+                done = sum(row["status"] == "done" for row in jobs)
+                self._record("batchEnd", detail=f"{done}/{len(jobs)}")
                 self._state["busy"] = False

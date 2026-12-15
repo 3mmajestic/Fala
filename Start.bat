@@ -18,7 +18,7 @@ exit /b 0
 :build
 ".venv\Scripts\python.exe" -m pip install pyinstaller
 if errorlevel 1 goto failed
-".venv\Scripts\python.exe" -m PyInstaller --clean --noconfirm --onefile --windowed --name Fala --collect-all yt_dlp --collect-all yt_dlp_ejs --collect-all webview --hidden-import mutagen --add-data "index.html;." music_dl.py
+".venv\Scripts\python.exe" -m PyInstaller --clean --noconfirm --onefile --windowed --name Fala --icon "assets\Fala.ico" --collect-all yt_dlp --collect-all yt_dlp_ejs --collect-all webview --hidden-import mutagen --add-data "index.html;." music_dl.py
 if errorlevel 1 goto failed
 if defined GITHUB_ACTIONS exit /b 0
 for %%F in (ffmpeg.exe ffprobe.exe) do (

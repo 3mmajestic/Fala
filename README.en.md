@@ -52,6 +52,8 @@ Click **Choose MP4**, select one or more files, choose an audio format and click
 ## Queue, history and files
 
 - **Queue** shows the current or most recent batch. **Cancel** stops pending tasks. A running FFmpeg step may finish first.
+- **Queue → Logs** displays timestamps, download progress, processing stages and saved files. Use **Warnings** or **Errors** to narrow the list. **Copy logs** copies the filtered view. The most recent 400 events stay in memory until the next batch or until Fala closes.
+- **Retry failed** appears after a batch with errors. It retries only the failed items using their original format, quality and output folder. Previous attempts stay visible in the log.
 - **History** lists the last 100 saves. Click the folder icon next to an entry to locate the file in Explorer.
 - **Download names** include a source identifier, format and selected quality limit. You can keep `[mp4-1080p].mp4` and `[mp3-320k].mp3` side by side. Repeating a download with the same settings may reuse a previous file.
 - **Local settings** include the output folder, titles and file paths in `%USERPROFILE%\.fala.json`. To reset them, close the app and move that file elsewhere. Your media stays in its original folders.

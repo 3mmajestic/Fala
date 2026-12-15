@@ -63,8 +63,9 @@ QUALITY_NOTE = (
 class _Logger:
     """Przekierowuje komunikaty yt-dlp do naszego logu (zamiast do konsoli)."""
 
-    def __init__(self, log):
+    def __init__(self, log, on_event):
         self.log = log
+        self.on_event = on_event
 
     def debug(self, msg):
         pass
@@ -73,7 +74,10 @@ class _Logger:
         pass
 
     def warning(self, msg):
-        self.log(f"⚠ {msg}")
+        if self.on_event:
+            self.on_event("warning", None, msg)
+        else:
+            self.log(f"⚠ {msg}")
 
     def error(self, msg):
         pass  # błąd przyjdzie też jako wyjątek DownloadError
@@ -141,7 +145,7 @@ def _title(info) -> str:
 
 def download(urls, outdir, codec="mp3", quality="320", tags=True, playlist=False,
              progress=None, log=None, cancel: threading.Event | None = None, height=0, saved=None,
-             on_error=None):
+             on_error=None, on_event=None):
     """Pobiera listę adresów. Zwraca (ile_ok, ile_łącznie)."""
     progress = progress or (lambda pct, msg: None)
     log = log or print
@@ -159,9 +163,13 @@ def download(urls, outdir, codec="mp3", quality="320", tags=True, playlist=False
             if d.get("speed"):
                 msg += f" · {d['speed'] / 1024 / 1024:.2f} MB/s"
             progress(pct, msg)
+            if on_event:
+                on_event("downloading", pct if total else None, "")
 
     def pp_hook(d):
         if d["status"] == "started":
+            if on_event:
+                on_event("processing", None, d["postprocessor"])
             progress(100, f"[{state['i']}/{state['n']}] przetwarzanie ({d['postprocessor']})…")
 
     selection = "bestaudio/best"
@@ -192,8 +200,8 @@ def download(urls, outdir, codec="mp3", quality="320", tags=True, playlist=False
         "windowsfilenames": True,
         "ffmpeg_location": ffmpeg_dir(),
         "quiet": True,
-        "no_warnings": True,
-        "logger": _Logger(log),
+        "no_warnings": on_event is None,
+        "logger": _Logger(log, on_event),
         "progress_hooks": [dl_hook],
         "postprocessor_hooks": [pp_hook],
     }
@@ -275,7 +283,9 @@ def run_gui():
                                   height=800, min_size=(900, 650), background_color="#101015")
     api._window = window
     window.events.closed += api.cancel
-    webview.start()
+    # Frozen Windows builds use the icon embedded in the executable.
+    icon = Path(__file__).parent / "assets" / "Fala.ico"
+    webview.start(icon=str(icon) if icon.is_file() else None)
 
 
 def run_cli(args):

@@ -52,6 +52,8 @@ Kliknij **Wybierz MP4** i wskaż jeden film lub kilka plików. Wybierz format d�
 ## Kolejka, historia i pliki
 
 - **Kolejka** pokazuje bieżącą lub ostatnią serię. **Anuluj** zatrzymuje pozostałe zadania. Trwający etap FFmpeg może się jeszcze zakończyć.
+- **Kolejka → Logi** otwiera dziennik z godziną zdarzenia, postępem pobierania, etapami przetwarzania i wynikiem zapisu. Filtry **Ostrzeżenia** i **Błędy** ułatwiają diagnozę. **Kopiuj logi** kopiuje wpisy z wybranego widoku. Dziennik przechowuje w pamięci ostatnie 400 zdarzeń aż do rozpoczęcia nowej serii lub zamknięcia Fali.
+- **Ponów nieudane** pojawia się po zakończeniu serii z błędami. Przycisk ponawia tylko te zadania, które zakończyły się błędem, z pierwotnym formatem, jakością i folderem. Poprzednie próby widać w logach.
 - **Historia** zawiera do 100 ostatnich zapisów. Kliknij ikonę folderu obok pozycji, aby odnaleźć plik w Eksploratorze.
 - **Nazwy pobrań** zawierają identyfikator źródła, format i wybrany limit jakości. Wersje `[mp4-1080p].mp4` i `[mp3-320k].mp3` mogą leżeć obok siebie. Powtórzenie tych samych ustawień może wykorzystać wcześniejszy plik.
 - **Dane lokalne** obejmują folder docelowy oraz historię z tytułami i ścieżkami w `%USERPROFILE%\.fala.json`. Aby zresetować te dane, zamknij aplikację i przenieś ten plik w inne miejsce. Pobrane multimedia zostają w swoich folderach.

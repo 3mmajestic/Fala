@@ -460,6 +460,131 @@
         gap: 3px;
       }
     }
+    #logDialog {
+      width: min(840px, 92vw);
+      padding: 24px;
+      background: linear-gradient(135deg, #242033, #191921 44%);
+      border-radius: 21px;
+    }
+    #logDialog h2 {
+      font-size: 22px;
+    }
+    #logDialog .icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+    }
+    #logDialog .icon svg {
+      width: 23px;
+      height: 23px;
+    }
+    #logDialog .row,
+    #queueTools {
+      gap: 12px;
+    }
+    #queueTools {
+      display: flex;
+      align-items: center;
+    }
+    #retry {
+      background: #332c4a;
+      color: #cbbaff;
+    }
+    #logStatus {
+      color: #b4afc8;
+      font-size: 13px;
+    }
+    #logStatus.live {
+      color: #9fe6bf;
+    }
+    #logStatus.live::before {
+      content: "";
+      display: inline-block;
+      margin-right: 7px;
+      width: 7px;
+      height: 7px;
+      background: currentColor;
+      box-shadow: 0 0 9px #88ecb75c;
+      border-radius: 50%;
+    }
+    #filters {
+      margin: 20px 0 14px;
+      display: flex;
+      gap: 5px;
+    }
+    #filters button {
+      font-size: 13px;
+      padding: 8px 13px;
+      border-radius: 9px;
+    }
+    #filters button[aria-pressed="false"] {
+      background: transparent;
+      color: var(--muted);
+    }
+    #filters button[aria-pressed="true"] {
+      background: #3a3155;
+      color: #d5c7ff;
+    }
+    #logRows {
+      height: clamp(195px, 45vh, 430px);
+      overflow: auto;
+      background: #121218;
+      border-radius: 13px;
+      border: 1px solid #33303e;
+      scrollbar-color: #51485e transparent;
+      padding: 3px 16px;
+    }
+    .logLine {
+      display: grid;
+      grid-template-columns: 72px 154px minmax(0, 1fr);
+      gap: 10px;
+      align-items: baseline;
+      padding: 12px 0;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .logLine + .logLine {
+      border-top: 1px solid #ffffff0d;
+    }
+    .logLine time {
+      font:
+        12px Consolas,
+        monospace;
+      color: #9996ab;
+    }
+    .logLine strong {
+      color: #c6b3ff;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .logLine span {
+      overflow-wrap: anywhere;
+      color: #e3e1ec;
+      white-space: pre-wrap;
+    }
+    .logLine[data-status="failed"] strong {
+      color: #ff998b;
+    }
+    .logLine[data-status="warning"] strong {
+      color: #f4c278;
+    }
+    .logLine[data-status="done"] strong {
+      color: #8ce4bb;
+    }
+    #logRows p {
+      text-align: center;
+      color: #bdbace;
+      margin-top: 12vh;
+    }
+    #logFooter {
+      margin-top: 16px;
+    }
+    #closeLogs {
+      padding: 10px;
+    }
+    #logFooter button {
+      padding: 10px 15px;
+    }
   </style>
   <dialog id="picker" aria-labelledby="pickTitle pickSubtitle">
     <div class="brand">
@@ -491,6 +616,30 @@
     </div>
   </dialog>
 
+  <dialog id="logDialog" aria-labelledby="logTitle">
+    <div class="row">
+      <div class="icon" data-icon="terminal"></div>
+      <h2 id="logTitle" data-text="logTitle"></h2>
+      <span id="logStatus" style="margin-left: auto"></span>
+      <button id="closeLogs" class="plain" data-icon="close" autofocus></button>
+    </div>
+    <div id="filters">
+      <button data-filter="all" data-text="allLogs"></button>
+      <button data-filter="warning" data-text="warnings"></button>
+      <button data-filter="failed" data-text="errors"></button>
+    </div>
+    <div id="logRows" role="log" tabindex="0" aria-labelledby="logTitle"></div>
+    <div id="logFooter" class="row">
+      <label
+        ><input id="follow" type="checkbox" checked /><span
+          data-text="follow"
+        ></span
+      ></label>
+      <button id="copyLogs" data-icon="copy">
+        <span id="copyLabel"></span>
+      </button>
+    </div>
+  </dialog>
   <header>
     <div class="brand">
       <svg viewBox="0 0 32 32">
@@ -545,7 +694,15 @@
               data-text="selectAll"
             ></span
           ></label>
-          <button id="cancel" hidden>Anuluj</button>
+          <div id="queueTools" hidden>
+            <button id="showLogs" data-icon="terminal">
+              <span data-text="logs"></span>
+            </button>
+            <button id="retry" data-icon="retry" hidden>
+              <span data-text="retry"></span>
+            </button>
+            <button id="cancel" hidden>Anuluj</button>
+          </div>
           <button id="import" data-icon="upload">
             <span data-text="choose"></span>
           </button>
@@ -593,6 +750,23 @@
     const $ = (id) => document.getElementById(id);
     const messages = {
       pl: {
+        logs: "Logi",
+        logTitle: "Dziennik zadań",
+        allLogs: "Wszystkie",
+        warnings: "Ostrzeżenia",
+        errors: "Błędy",
+        live: "Na żywo",
+        finished: "Zakończono",
+        follow: "Przewijaj automatycznie",
+        noLogs: "Brak wpisów w tym widoku",
+        copy: "Kopiuj logi",
+        copied: "Skopiowano",
+        copyFailed: "Błąd kopiowania",
+        retry: "Ponów nieudane",
+        close: "Zamknij",
+        warning: "Ostrzeżenie",
+        batchStart: "Start kolejki",
+        batchEnd: "Zapisane pliki",
         search: "Szukaj",
         queue: "Kolejka",
         history: "Historia",
@@ -653,6 +827,23 @@
         unavailable: "Wybrana jakość jest niedostępna. Wybierz inną jakość.",
       },
       en: {
+        logs: "Logs",
+        logTitle: "Activity log",
+        allLogs: "All",
+        warnings: "Warnings",
+        errors: "Errors",
+        live: "Live",
+        finished: "Finished",
+        follow: "Auto-scroll",
+        noLogs: "No entries in this view",
+        copy: "Copy logs",
+        copied: "Copied",
+        copyFailed: "Copy failed",
+        retry: "Retry failed",
+        close: "Close",
+        warning: "Warning",
+        batchStart: "Queue started",
+        batchEnd: "Files saved",
         search: "Search",
         queue: "Queue",
         history: "History",
@@ -772,7 +963,8 @@
       return value;
     }
     function jobText(item) {
-      if (item.status === "downloading")
+      if (item.status === "done") return t("done");
+      if (item.status === "downloading" && item.pct != null)
         return t("downloading") + " · " + Math.round(item.pct) + "%";
       return [t(item.status), detailText(item.detail)]
         .filter(Boolean)
@@ -793,6 +985,10 @@
     }
 
     const icons = {
+      terminal: "M3 4h18v16H3zM7 9l3 3-3 3m6 0h4",
+      close: "M6 6l12 12M6 18L18 6",
+      copy: "M9 9h12v12H9zM5 15H3V3h12v2",
+      retry: "M4 10a8 8 0 1 1 1 7M4 4v6h6",
       globe:
         "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-5 5-5 15 0 20 5-5 5-15 0-20",
       check: "M4 12l5 5L20 6",
@@ -962,7 +1158,11 @@
           : t("downloads");
       $("selectAll").hidden = !search || !rows.length;
       $("import").hidden = !search;
+      $("queueTools").hidden = !queue || !rows.length;
+      $("retry").hidden =
+        state.busy || !state.jobs.some((job) => job.status === "failed");
       $("cancel").hidden = !queue || !state.busy;
+      renderLogs();
       controls();
       const list = $("list"),
         previous = list.scrollTop;
@@ -1044,7 +1244,8 @@
         ) {
           const progress = element("progress", "");
           progress.max = 100;
-          if (item.status === "downloading") progress.value = item.pct;
+          if (item.status === "downloading" && item.pct != null)
+            progress.value = item.pct;
           progress.setAttribute("aria-label", item.title);
           info.append(progress);
         }
@@ -1137,8 +1338,113 @@
         controls();
       }
     };
+    let logFilter = "all";
+    let lastLogView;
+    let copyTimer;
+    const logDialog = $("logDialog");
+    function renderLogs() {
+      if (!logDialog.open) return;
+      $("logStatus").textContent = t(state.busy ? "live" : "finished");
+      $("logStatus").classList.toggle("live", state.busy);
+      const events = (state.events || []).filter(
+        (entry) => logFilter === "all" || entry.status === logFilter,
+      );
+      const view = JSON.stringify([language, logFilter, events]);
+      if (view === lastLogView) return;
+      lastLogView = view;
+      const list = $("logRows");
+      const lines = document.createDocumentFragment();
+      for (const entry of events) {
+        const row = element("div", "logLine");
+        row.dataset.status = entry.status;
+        const percent =
+          entry.status === "downloading" && entry.pct != null
+            ? " " + Math.round(entry.pct) + "%"
+            : "";
+        const details = [entry.title, detailText(entry.detail)].filter(Boolean);
+        if (entry.status === "done") details.shift();
+        row.append(
+          element("time", "", entry.time),
+          element("strong", "", t(entry.status) + percent),
+          element("span", "", details.join(" · ")),
+        );
+        lines.append(row);
+      }
+      if (!events.length) lines.append(element("p", "", t("noLogs")));
+      list.replaceChildren(lines);
+      $("copyLogs").disabled = events.length === 0;
+      for (const button of $("filters").children)
+        button.setAttribute(
+          "aria-pressed",
+          button.dataset.filter === logFilter,
+        );
+      if ($("follow").checked) list.scrollTop = list.scrollHeight;
+    }
+    $("showLogs").onclick = async () => {
+      logFilter = "all";
+      lastLogView = null;
+      $("copyLabel").textContent = t("copy");
+      $("closeLogs").setAttribute("aria-label", t("close"));
+      logDialog.showModal();
+      renderLogs();
+      await refresh();
+    };
+    $("closeLogs").onclick = () => logDialog.close();
+    for (const button of $("filters").children) {
+      button.onclick = () => {
+        logFilter = button.dataset.filter;
+        $("copyLabel").textContent = t("copy");
+        renderLogs();
+      };
+    }
+    $("follow").onchange = () => {
+      if ($("follow").checked)
+        $("logRows").scrollTop = $("logRows").scrollHeight;
+    };
+    $("copyLogs").onclick = async () => {
+      const text = [...$("logRows").querySelectorAll(".logLine")]
+        .map((row) =>
+          [...row.children].map((cell) => cell.textContent).join("  "),
+        )
+        .join("\n");
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        const field = element("textarea", "");
+        field.value = text;
+        field.style.position = "absolute";
+        field.style.opacity = "0";
+        logDialog.append(field);
+        field.select();
+        copied = document.execCommand("copy");
+        field.remove();
+        $("copyLogs").focus();
+      }
+      $("copyLabel").textContent = t(copied ? "copied" : "copyFailed");
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        $("copyLabel").textContent = t("copy");
+      }, 2000);
+    };
+    $("retry").onclick = async () => {
+      lastError = null;
+      $("retry").disabled = true;
+      try {
+        await api.retry_failed();
+        await refresh();
+      } finally {
+        $("retry").disabled = false;
+      }
+    };
+
+    let refreshId = 0;
     async function refresh() {
-      state = await api.state();
+      const request = ++refreshId;
+      const result = await api.state(logDialog.open);
+      if (request !== refreshId) return;
+      state = result;
       if (!state.busy) cancelling = false;
       controls();
       if (page !== "search") render();
