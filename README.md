@@ -21,7 +21,11 @@ Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 > Podczas przerwy w rozwoju Fali pracuję nad MOST-em — aplikacją do bezpośredniego, szyfrowanego przesyłania plików w sieci lokalnej, docelowo darmową i open source, bez chmury, reklam i obowiązkowych kont. Projekt jest w fazie rozwoju.
 > **[Odwiedź stronę MOST](https://3mmajestic.github.io/MOST-Website/)** · [Wypróbuj interaktywne demo](https://3mmajestic.github.io/MOST-Website/demo/)
 
+<div align="center">
+
 [Start](#pierwsze-uruchomienie) · [Formaty](#formaty-i-jakość) · [Logi i ponawianie](#kolejka-i-logi) · [Prywatność](#prywatność-i-dane) · [Zasady korzystania](#zasady-korzystania) · [Pomoc](#pomoc)
+
+</div>
 
 ![Fala z przykładowymi wynikami wyszukiwania i dwoma filmami wybranymi do pobrania w MP4 do 1080p](docs/fala.png)
 
