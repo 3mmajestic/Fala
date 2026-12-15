@@ -78,15 +78,13 @@ Remove private paths, titles and sensitive URLs before sharing logs or terminal 
 
 ## Permitted use
 
-Fala is a free, independent hobby project by 3mmajestic, without a profit motive, ads or subscriptions. Its source code is publicly available on GitHub under the applicable licenses. Absolute security and ongoing support are not guaranteed.
+Fala is a free, independent hobby project by 3mmajestic, without a profit motive, ads or subscriptions. Its source code is publicly available on GitHub for inspection. Absolute security and ongoing support are not guaranteed.
 
 Only download material you have permission to use. Follow applicable law and the terms of [YouTube](https://www.youtube.com/static?template=terms) and [SoundCloud](https://soundcloud.com/terms-of-use). Do not bypass technical protections or access restrictions. Fala is not affiliated with these services.
 
-[Third-party components and licenses](THIRD_PARTY_NOTICES.md)
+[Third-party components](THIRD_PARTY_NOTICES.md)
 
-**License status:** the source is public for inspection, but no open-source license has been selected for Fala. Third-party components retain their own licenses.
-
-Copyright © 2026 3mmajestic (original code and materials). Public inspection does not grant general redistribution permission. Binary release compliance with dependency licenses, particularly Mutagen (GPL), requires review before further distribution.
+Copyright © 2026 3mmajestic (original code and materials). Public inspection does not grant general redistribution permission.
 
 [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
