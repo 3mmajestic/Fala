@@ -298,8 +298,12 @@ def run_cli(args):
 def main():
     # .exe zbudowany z --windowed nie ma konsoli: sys.stdout/stderr == None
     for name in ("stdout", "stderr"):
-        if getattr(sys, name) is None:
+        stream = getattr(sys, name)
+        if stream is None:
             setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+        elif hasattr(stream, "reconfigure") and not stream.isatty():
+            # Windows can default to CP1252 when redirected by a CI runner.
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     ap = argparse.ArgumentParser(description="Pobieranie MP4 i audio z YouTube i innych stron (yt-dlp + ffmpeg).")
     ap.add_argument("query", nargs="*", help="link(i) albo fraza do wyszukania (bez argumentów: GUI)")
     ap.add_argument("-f", "--format", default="mp3", choices=[c for c, _ in FORMATS],
