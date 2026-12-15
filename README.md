@@ -84,6 +84,10 @@ Pobieraj wyłącznie materiały, do których masz odpowiednie uprawnienia. Przes
 
 [Komponenty zewnętrzne i licencje](THIRD_PARTY_NOTICES.md)
 
+**Status licencji:** kod jest publiczny do wglądu, ale nie wybrano jeszcze licencji open source dla Fali. Zewnętrzne komponenty zachowują własne licencje.
+
+[Prawa autorskie](COPYRIGHT.md) · [Prywatność](PRIVACY.md) · [Bezpieczeństwo](SECURITY.md) · [Zgodność dystrybucji](DISTRIBUTION.md)
+
 ## Pomoc
 
 - Brak FFmpeg/FFprobe: sprawdź ich lokalizację i uruchom aplikację ponownie.
