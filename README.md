@@ -13,6 +13,7 @@ Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 > [!NOTE]
 > **Prace nad Falą są tymczasowo wstrzymane.** Termin wznowienia pozostaje otwarty. Wersja v0.2.0 jest dostępna do pobrania. Zmiany w serwisach zewnętrznych mogą z czasem wpłynąć na wyszukiwanie i pobieranie.
 
+> [!CAUTION]
 > **Występuje błąd z którym developer zapoznał się.** Po pobraniu pliku .mp4 film nie wyświetla się i odtwarzacz się crashuje. Zostanie to naprawione kiedy prace nad projektem zostaną wznowione.
 
 > [!TIP]
