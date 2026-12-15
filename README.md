@@ -6,6 +6,8 @@
 
 <div align="center">
 
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) [![Wersja](https://img.shields.io/badge/Wersja-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) ![Rozwój](https://img.shields.io/badge/Rozw%C3%B3j-Wstrzymany-BF8700)
+
 **Pobierz film, zapisz muzykę lub wyodrębnij dźwięk z własnego MP4.**
 
 *Ciekawostka: dźwięk rozchodzi się w postaci fal. Nazwa Fala nawiązuje do świata muzyki i dźwięku, a jej logo przypomina przebieg sygnału audio.*
@@ -174,3 +176,11 @@ Bez argumentów otwiera się okno. W terminalu fraza wyszukuje pierwszy wynik Yo
 [Instrukcja tworzenia wydań i sprawdzania SHA-256](docs/Wydania.md)
 
 </details>
+
+## Wiadomość od autora
+
+Fala powstała z pasji do programowania i chęci stworzenia czegoś użytecznego dla innych. Projekt nie jest nastawiony na zysk. Jeśli aplikacja Ci się spodobała, możesz zostawić gwiazdkę ⭐ na [GitHubie](https://github.com/3mmajestic/Fala). To drobny gest, który motywuje mnie do tworzenia kolejnych projektów.
+
+Dziękuję za zainteresowanie!
+
+— 3mmajestic
