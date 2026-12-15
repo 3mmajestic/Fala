@@ -37,6 +37,10 @@ Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 
 Wklej link, wyszukaj nagranie w YouTube lub SoundCloud albo wybierz plik z dysku. Możesz zaznaczyć tylko kilka pozycji z playlisty i zapisać ten sam materiał jako film MP4 oraz osobny plik audio. **Konwersja własnych plików MP4 działa lokalnie.**
 
+## Projekt czysto hobbystyczny
+
+Fala to niezależny, niekomercyjny projekt hobbystyczny 3mmajestic, tworzony z pasji do technologii i chęci nauki, bez nastawienia na zarabianie. Aplikacja jest udostępniana bezpłatnie, bez reklam, abonamentów i obowiązkowych kont w Fali. Kod źródłowy jest dostępny w tym repozytorium; zasady jego wykorzystania wynikają z obowiązujących licencji. Prywatność i bezpieczeństwo są priorytetami, jednak aplikacja nie daje gwarancji całkowitego bezpieczeństwa. Prace odbywają się w wolnym czasie, bez sztywnych terminów i gwarantowanego wsparcia.
+
 ## Pierwsze uruchomienie
 
 1. Pobierz **[Fala-Windows-x64.zip](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)** z sekcji **Releases → Assets** i rozpakuj cały ZIP. W środku znajdziesz `Fala.exe` i dwujęzyczną instrukcję `Start.txt`. Wersja EXE zawiera Pythona.
