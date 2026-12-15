@@ -62,6 +62,8 @@ Higher bitrates and lossless conversion cannot restore lost quality.
 
 ## Privacy and data
 
+**Transparent source code.** Fala's source code is publicly available on GitHub free of charge. Anyone can inspect and review it independently. User safety is a design priority, but the project has not undergone an independent security audit.
+
 **No sign-in, accounts, telemetry or Fala cloud.** The app does not require signing into any account for its supported features. It does not send the developer your history, logs, files or usage statistics.
 
 - Downloaded and converted files stay on your computer, in your chosen folder.
