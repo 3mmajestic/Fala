@@ -21,7 +21,11 @@ Windows 10 and 11 x64  ·  [Polski](README.md) / English
 > While Fala development is paused, I'm working on MOST — an app for direct, encrypted file sharing over a local network, intended to be free and open source, without cloud services, ads or mandatory accounts. The project is currently in development.
 > **[Visit the MOST website](https://3mmajestic.github.io/MOST-Website/)** · [Try the interactive demo](https://3mmajestic.github.io/MOST-Website/demo/)
 
+<div align="center">
+
 [Quick start](#quick-start) · [Formats](#formats-and-quality) · [Logs and retries](#queue-and-logs) · [Privacy](#privacy-and-data) · [Usage](#permitted-use) · [Troubleshooting](#troubleshooting)
+
+</div>
 
 ![Fala displaying sample search results with two videos selected for MP4 download at up to 1080p](docs/fala-en.png)
 
