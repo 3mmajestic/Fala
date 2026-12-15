@@ -8,6 +8,8 @@
 
 **Download a video, save music or extract audio from your own MP4 files.**
 
+*Fun fact: Fala means “wave” in Polish. Sound travels in waves, making the name a fitting reference to music and audio, while the logo resembles an audio waveform.*
+
 Windows 10 and 11 x64  ·  [Polski](README.md) / English
 
 **[Download Fala v0.2.0 for Windows](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/Fala-Windows-x64.zip)**  ·  [Release notes](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)  ·  [SHA-256](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/SHA256SUMS.txt)
