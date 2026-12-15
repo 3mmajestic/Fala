@@ -1,27 +1,41 @@
+<h1 align="center"><img src="assets/Fala.png" width="56" height="56" align="absmiddle" alt=""> Fala</h1>
+
 <div align="center">
 
-# Fala
-
-**Download music and video. Extract audio from your own MP4 recordings.**
+**Download a video, save music or extract audio from your own MP4 files.**
 
 Windows 10 and 11 x64  ·  [Polski](README.md) / English
 
-**[Download Fala for Windows](https://github.com/3mmajestic/Fala/releases/latest/download/Fala-Windows-x64.zip)**  ·  [All releases](https://github.com/3mmajestic/Fala/releases)  ·  [Quick start](#quick-start)  ·  [Troubleshooting](#troubleshooting)
-
-![Fala displaying sample search results with two videos selected for MP4 download at up to 1080p](docs/fala-en.png)
+**[Download Fala v0.2.0 for Windows](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/Fala-Windows-x64.zip)**  ·  [Release notes](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)  ·  [SHA-256](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/SHA256SUMS.txt)
 
 </div>
 
-Fala combines YouTube and SoundCloud search with direct links and local MP4 conversion. Pick individual tracks from a playlist or keep both a video and a separate audio copy in the same folder. The queue shows progress for each item.
+> [!NOTE]
+> **Development is temporarily paused.** There is no set date for work to resume. Version v0.2.0 remains available. Changes to third-party services may affect search and downloads over time.
+
+[Quick start](#quick-start) · [Formats](#formats-and-quality) · [Logs and retries](#queue-and-logs) · [Privacy](#privacy-and-data) · [Usage](#permitted-use) · [Troubleshooting](#troubleshooting)
+
+![Fala displaying sample search results with two videos selected for MP4 download at up to 1080p](docs/fala-en.png)
+
+Paste a link, search YouTube or SoundCloud, or choose a file from your computer. Pick individual items from a playlist and save the same recording as an MP4 video and a separate audio file. **Local MP4 conversion runs on your computer.**
 
 ## Quick start
 
-1. Download **[Fala-Windows-x64.zip](https://github.com/3mmajestic/Fala/releases/latest/download/Fala-Windows-x64.zip)** from **Releases → Assets**. Extract the entire archive to get `Fala.exe` and the bilingual `Start.txt` guide. The EXE includes Python.
+1. Download **[Fala-Windows-x64.zip](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)** from **Releases → Assets**. Extract the entire archive to get `Fala.exe` and the bilingual `Start.txt` guide. The EXE includes Python.
 2. Set up **FFmpeg and FFprobe**. If both tools are already on `PATH`, continue to step 3. Otherwise, download [FFmpeg for Windows](https://ffmpeg.org/download.html#build-windows), extract it and copy `ffmpeg.exe` and `ffprobe.exe` from its `bin` folder next to `Fala.exe`.
 3. Open `Fala.exe` and select **English** or **Polski**. Install [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if your system needs it.
 4. Click **Change** on the right to choose where to save files. The default is `%USERPROFILE%\Music\MusicDownloader`.
 
 Fala asks for your language on every launch. The globe in the header lets you switch languages while keeping your selection, format and quality.
+
+<details>
+<summary><strong>Upgrade from v0.1.0 and verify the ZIP</strong></summary>
+
+Close Fala and replace `Fala.exe` in your existing folder. Keep `ffmpeg.exe` and `ffprobe.exe`. Fala will reuse your history and output folder.
+
+Before extracting the ZIP, open PowerShell in your download folder and run `Get-FileHash .\Fala-Windows-x64.zip -Algorithm SHA256`. Compare the result with `SHA256SUMS.txt` from the same release. If they differ, download the ZIP again before running Fala.
+
+</details>
 
 ## Three ways to use Fala
 
@@ -49,14 +63,37 @@ Click **Choose MP4**, select one or more files, choose an audio format and click
 
 **Up to 1080p sets a ceiling.** A source available only at 720p will give you at most 720p. Increasing the bitrate or converting a lossy recording to FLAC cannot restore missing detail.
 
-## Queue, history and files
+## Queue and logs
 
-- **Queue** shows the current or most recent batch. **Cancel** stops pending tasks. A running FFmpeg step may finish first.
-- **Queue → Logs** displays timestamps, download progress, processing stages and saved files. Use **Warnings** or **Errors** to narrow the list. **Copy logs** copies the filtered view. The most recent 400 events stay in memory until the next batch or until Fala closes.
-- **Retry failed** appears after a batch with errors. It retries only the failed items using their original format, quality and output folder. Previous attempts stay visible in the log.
-- **History** lists the last 100 saves. Click the folder icon next to an entry to locate the file in Explorer.
-- **Download names** include a source identifier, format and selected quality limit. You can keep `[mp4-1080p].mp4` and `[mp3-320k].mp3` side by side. Repeating a download with the same settings may reuse a previous file.
-- **Local settings** include the output folder, titles and file paths in `%USERPROFILE%\.fala.json`. To reset them, close the app and move that file elsewhere. Your media stays in its original folders.
+**Queue** shows the current or most recent batch. **Cancel** stops pending tasks. A running FFmpeg step may finish first.
+
+If two out of ten downloads fail, you can retry just those two.
+
+1. Open **Queue → Logs**. Turn off **Auto-scroll** to keep a particular event in view.
+2. Select **Errors** or **Warnings**. **Copy logs** copies only the visible entries to your clipboard.
+3. When the batch finishes, fix the cause of the error and select **Retry failed**. Fala reuses the original format, quality and folder. Earlier attempts stay in the log.
+
+In **History**, click the folder icon to locate a file. Download names include a source ID and the selected options. You can keep `[mp4-1080p].mp4` and `[mp3-320k].mp3` side by side. Repeating a download with the same settings may reuse a previous file.
+
+## Privacy and data
+
+| Feature | What happens to your data |
+| --- | --- |
+| Choose MP4 | FFmpeg processes the video on your computer. Fala does not upload it to a conversion service. |
+| Search and downloads | yt-dlp connects to the source platform and media servers. These services receive the relevant search requests or resource URLs and see your connection’s IP address. Their own privacy policies apply, including those of [Google](https://policies.google.com/privacy?hl=en) and [SoundCloud](https://help.soundcloud.com/hc/en-us/articles/115003570428-Privacy-on-SoundCloud). |
+| History and settings | `%USERPROFILE%\.fala.json` stores the output folder and up to 100 history entries with titles, paths and formats. To clear these records, close Fala and delete the file. This leaves your media in place. |
+| Activity log | Fala keeps the most recent 400 events in memory until a new batch starts or you close the app. A copy on your system clipboard may remain longer. |
+
+> [!TIP]
+> Before sharing logs, remove private titles, paths containing usernames, URLs and any other sensitive details from your copy. A single error entry and your Fala version are often enough to report a problem.
+
+## Permitted use
+
+Use your own material or content you have permission to use. Check that the download method complies with applicable law and the source platform’s terms, including [YouTube](https://www.youtube.com/static?template=terms) and [SoundCloud](https://soundcloud.com/terms-of-use). Do not bypass technical protections or access restrictions. Before sharing or publishing video, music or artwork, check that you have the rights to do so.
+
+Fala is an independent project with no affiliation to YouTube or SoundCloud. The platforms may change content availability and supported formats.
+
+[Third-party components, versions and licenses](THIRD_PARTY_NOTICES.md)
 
 ## Troubleshooting
 
@@ -70,6 +107,8 @@ Click **Choose MP4**, select one or more files, choose an audio format and click
 | A history entry points to a missing file | Check whether the file has been moved, renamed or deleted. |
 
 ## For developers
+
+Python runs the queue on a worker thread and calls yt-dlp directly. FFmpeg handles media conversion and pywebview renders the local HTML interface. When profiling, measure EXE startup, service response times and encoding time separately.
 
 <details>
 <summary><strong>Run from source and use the command line</strong></summary>
@@ -92,10 +131,11 @@ Running without arguments opens the desktop app. The CLI uses Polish messages an
 <details>
 <summary><strong>Build, test and navigate the code</strong></summary>
 
-`Build_EXE.bat` creates `dist\Fala.exe` and copies FFmpeg and FFprobe if present next to the script. The regression test requires both tools. It generates a short video, serves it locally and checks that exporting MP3 preserves the previous MP4.
+`Build_EXE.bat` creates `dist\Fala.exe` and copies FFmpeg and FFprobe if present next to the script. The tests cover retrying failed jobs and saving MP3 without overwriting an earlier MP4. The media test uses FFmpeg, FFprobe and a temporary local HTTP server. After building on Windows, run the second command to compare the EXE icon with the source file.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe tests\check_icon.py
 ```
 
 | File | Responsibility |
@@ -105,6 +145,6 @@ Running without arguments opens the desktop app. The CLI uses Polish messages an
 | [index.html](index.html) | Views, interaction and Polish and English interface strings |
 | [windows.yml](.github/workflows/windows.yml) | Tests, Windows build, EXE startup check and packaging |
 
-To verify a release, run `Get-FileHash .\Fala-Windows-x64.zip -Algorithm SHA256` in PowerShell and compare the result with `SHA256SUMS.txt` from the same release.
+[Release workflow and SHA-256 verification (Polish)](docs/Wydania.md)
 
 </details>

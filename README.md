@@ -1,27 +1,41 @@
+<h1 align="center"><img src="assets/Fala.png" width="56" height="56" align="absmiddle" alt=""> Fala</h1>
+
 <div align="center">
 
-# Fala
-
-**Pobieraj muzykę i filmy. Zapisuj dźwięk z własnych nagrań MP4.**
+**Pobierz film, zapisz muzykę lub wyodrębnij dźwięk z własnego MP4.**
 
 Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 
-**[Pobierz Falę na Windows](https://github.com/3mmajestic/Fala/releases/latest/download/Fala-Windows-x64.zip)**  ·  [Wszystkie wydania](https://github.com/3mmajestic/Fala/releases)  ·  [Pierwsze uruchomienie](#pierwsze-uruchomienie)  ·  [Pomoc](#pomoc)
-
-![Fala z przykładowymi wynikami wyszukiwania i dwoma filmami wybranymi do pobrania w MP4 do 1080p](docs/fala.png)
+**[Pobierz Falę v0.2.0 na Windows](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/Fala-Windows-x64.zip)**  ·  [Co nowego](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)  ·  [SHA-256](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/SHA256SUMS.txt)
 
 </div>
 
-Fala łączy wyszukiwanie w YouTube i SoundCloud z pobieraniem z linków i konwersją lokalnych plików MP4. Z jednej playlisty możesz wybrać kilka utworów, a z tego samego filmu zapisać osobno obraz z dźwiękiem i ścieżkę audio. W kolejce zobaczysz postęp każdego zadania.
+> [!NOTE]
+> **Prace nad Falą są tymczasowo wstrzymane.** Termin wznowienia pozostaje otwarty. Wersja v0.2.0 jest dostępna do pobrania. Zmiany w serwisach zewnętrznych mogą z czasem wpłynąć na wyszukiwanie i pobieranie.
+
+[Start](#pierwsze-uruchomienie) · [Formaty](#formaty-i-jakość) · [Logi i ponawianie](#kolejka-i-logi) · [Prywatność](#prywatność-i-dane) · [Zasady korzystania](#zasady-korzystania) · [Pomoc](#pomoc)
+
+![Fala z przykładowymi wynikami wyszukiwania i dwoma filmami wybranymi do pobrania w MP4 do 1080p](docs/fala.png)
+
+Wklej link, wyszukaj nagranie w YouTube lub SoundCloud albo wybierz plik z dysku. Możesz zaznaczyć tylko kilka pozycji z playlisty i zapisać ten sam materiał jako film MP4 oraz osobny plik audio. **Konwersja własnych plików MP4 działa lokalnie.**
 
 ## Pierwsze uruchomienie
 
-1. Pobierz **[Fala-Windows-x64.zip](https://github.com/3mmajestic/Fala/releases/latest/download/Fala-Windows-x64.zip)** z sekcji **Releases → Assets** i rozpakuj cały ZIP. W środku znajdziesz `Fala.exe` i dwujęzyczną instrukcję `Start.txt`. Wersja EXE zawiera Pythona.
+1. Pobierz **[Fala-Windows-x64.zip](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)** z sekcji **Releases → Assets** i rozpakuj cały ZIP. W środku znajdziesz `Fala.exe` i dwujęzyczną instrukcję `Start.txt`. Wersja EXE zawiera Pythona.
 2. Przygotuj **FFmpeg i FFprobe**. Jeśli oba narzędzia są dostępne w `PATH`, przejdź do kroku 3. W innym przypadku pobierz [pakiet FFmpeg dla Windows](https://ffmpeg.org/download.html#build-windows), rozpakuj go i skopiuj z katalogu `bin` pliki `ffmpeg.exe` oraz `ffprobe.exe` do folderu z `Fala.exe`.
 3. Uruchom `Fala.exe` i wybierz **Polski** lub **English**. Okno wymaga [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Zainstaluj go, jeśli brakuje go w systemie.
 4. W panelu po prawej kliknij **Zmień**, aby ustawić folder zapisu. Domyślna lokalizacja to `%USERPROFILE%\Music\MusicDownloader`.
 
 Przy każdym starcie Fala pyta o język. Przycisk z globusem pozwala zmienić go także w trakcie pracy. Zaznaczone pozycje, format i jakość pozostaną wybrane.
+
+<details>
+<summary><strong>Aktualizacja z v0.1.0 i sprawdzenie pliku ZIP</strong></summary>
+
+Zamknij Falę i zastąp `Fala.exe` w dotychczasowym folderze. Zachowaj `ffmpeg.exe` i `ffprobe.exe`. Historia i wybrany folder zapisu pozostaną dostępne.
+
+Przed rozpakowaniem możesz sprawdzić [sumę SHA-256](docs/Wydania.md#pobieranie-i-sprawdzanie-paczki). Porównaj wynik z plikiem `SHA256SUMS.txt` z tego samego wydania. Jeśli wartości się różnią, pobierz ZIP ponownie przed uruchomieniem programu.
+
+</details>
 
 ## Trzy sposoby użycia
 
@@ -49,14 +63,37 @@ Kliknij **Wybierz MP4** i wskaż jeden film lub kilka plików. Wybierz format d�
 
 **„Do 1080p” wyznacza górny limit.** Jeśli źródło oferuje najwyżej 720p, Fala zapisze najwyżej 720p. Konwersja stratnego nagrania do FLAC lub zwiększenie bitrate nie przywróci utraconych szczegółów.
 
-## Kolejka, historia i pliki
+## Kolejka i logi
 
-- **Kolejka** pokazuje bieżącą lub ostatnią serię. **Anuluj** zatrzymuje pozostałe zadania. Trwający etap FFmpeg może się jeszcze zakończyć.
-- **Kolejka → Logi** otwiera dziennik z godziną zdarzenia, postępem pobierania, etapami przetwarzania i wynikiem zapisu. Filtry **Ostrzeżenia** i **Błędy** ułatwiają diagnozę. **Kopiuj logi** kopiuje wpisy z wybranego widoku. Dziennik przechowuje w pamięci ostatnie 400 zdarzeń aż do rozpoczęcia nowej serii lub zamknięcia Fali.
-- **Ponów nieudane** pojawia się po zakończeniu serii z błędami. Przycisk ponawia tylko te zadania, które zakończyły się błędem, z pierwotnym formatem, jakością i folderem. Poprzednie próby widać w logach.
-- **Historia** zawiera do 100 ostatnich zapisów. Kliknij ikonę folderu obok pozycji, aby odnaleźć plik w Eksploratorze.
-- **Nazwy pobrań** zawierają identyfikator źródła, format i wybrany limit jakości. Wersje `[mp4-1080p].mp4` i `[mp3-320k].mp3` mogą leżeć obok siebie. Powtórzenie tych samych ustawień może wykorzystać wcześniejszy plik.
-- **Dane lokalne** obejmują folder docelowy oraz historię z tytułami i ścieżkami w `%USERPROFILE%\.fala.json`. Aby zresetować te dane, zamknij aplikację i przenieś ten plik w inne miejsce. Pobrane multimedia zostają w swoich folderach.
+**Kolejka** pokazuje bieżącą lub ostatnią serię. Po kliknięciu **Anuluj** Fala zatrzyma pozostałe zadania. Trwający etap FFmpeg może się jeszcze zakończyć.
+
+Jeśli z dziesięciu pobrań nie udały się dwa, możesz ponowić tylko te dwa.
+
+1. Wybierz **Kolejka → Logi**. Wyłącz **Przewijaj automatycznie**, żeby zatrzymać widok na konkretnej godzinie.
+2. Ustaw filtr **Błędy** lub **Ostrzeżenia**. **Kopiuj logi** przenosi do schowka tylko widoczne wpisy.
+3. Po zakończeniu serii usuń przyczynę błędu i kliknij **Ponów nieudane**. Fala zachowa format, jakość i folder. Poprzednie próby pozostaną w dzienniku.
+
+**Historia** pozwala przejść do zapisanego pliku przez ikonę folderu. Nazwa pobrania zawiera identyfikator źródła i ustawienia. Wersje `[mp4-1080p].mp4` i `[mp3-320k].mp3` mogą leżeć obok siebie. Powtórzenie tych samych ustawień może wykorzystać wcześniejszy plik.
+
+## Prywatność i dane
+
+| Funkcja | Co dzieje się z danymi |
+| --- | --- |
+| Wybierz MP4 | FFmpeg przetwarza film na komputerze. Fala nie wysyła wybranego nagrania do serwisu konwersji. |
+| Wyszukiwanie i pobieranie | yt-dlp łączy się z serwisem źródłowym i serwerami multimediów. Otrzymują one odpowiednie zapytania lub adresy zasobów i widzą adres IP połączenia. Obowiązują ich zasady prywatności, m.in. [Google](https://policies.google.com/privacy?hl=pl) i [SoundCloud](https://help.soundcloud.com/hc/en-us/articles/115003570428-Privacy-on-SoundCloud). |
+| Historia i ustawienia | Plik `%USERPROFILE%\.fala.json` zawiera folder docelowy i maksymalnie 100 wpisów historii z tytułami, ścieżkami i formatami. Aby je wyczyścić, zamknij Falę i usuń ten plik. Multimedia pozostaną na dysku. |
+| Dziennik zadań | Fala przechowuje w pamięci 400 ostatnich zdarzeń do rozpoczęcia nowej serii lub zamknięcia aplikacji. Kopia w schowku systemowym może pozostać dłużej. |
+
+> [!TIP]
+> Przed udostępnieniem logów usuń z kopii prywatne tytuły, ścieżki z nazwą użytkownika, adresy i inne poufne fragmenty. Do zgłoszenia błędu zwykle wystarczy jeden wpis oraz wersja Fali.
+
+## Zasady korzystania
+
+Korzystaj z własnych materiałów lub takich, do których masz odpowiednie uprawnienia. Sprawdź, czy sposób pobierania jest dozwolony przez prawo i regulamin źródła, w tym [YouTube](https://www.youtube.com/static?template=terms) lub [SoundCloud](https://soundcloud.com/terms-of-use). Nie obchodź zabezpieczeń ani ograniczeń dostępu. Przed publikacją lub udostępnieniem nagrania, muzyki czy okładki sprawdź odrębnie prawa do takiego wykorzystania.
+
+Fala jest niezależnym projektem. YouTube i SoundCloud nie są jego wydawcami ani partnerami. Właściciele serwisów mogą zmienić dostępność materiałów i obsługiwane formaty.
+
+[Komponenty zewnętrzne, wersje i licencje](THIRD_PARTY_NOTICES.md)
 
 ## Pomoc
 
@@ -70,6 +107,8 @@ Kliknij **Wybierz MP4** i wskaż jeden film lub kilka plików. Wybierz format d�
 | Historia wskazuje brakujący plik | Sprawdź, czy plik został przeniesiony, przemianowany lub usunięty. |
 
 ## Dla programistów
+
+Python obsługuje kolejkę w osobnym wątku i korzysta bezpośrednio z yt-dlp. FFmpeg wykonuje konwersję, a pywebview wyświetla lokalny interfejs HTML. Przy analizie wydajności warto osobno zmierzyć start EXE, czas odpowiedzi serwisu oraz czas kodowania.
 
 <details>
 <summary><strong>Uruchomienie ze źródeł i terminal</strong></summary>
@@ -92,10 +131,11 @@ Bez argumentów otwiera się okno. W terminalu fraza wyszukuje pierwszy wynik Yo
 <details>
 <summary><strong>Budowanie, testy i struktura projektu</strong></summary>
 
-`Build_EXE.bat` tworzy `dist\Fala.exe` i kopiuje lokalne FFmpeg i FFprobe, jeśli leżą obok skryptu. Test wymaga obu narzędzi. Generuje krótki film, udostępnia go na lokalnym serwerze i sprawdza, czy pobranie MP3 zachowuje wcześniejszy MP4.
+`Build_EXE.bat` tworzy `dist\Fala.exe` i kopiuje lokalne FFmpeg i FFprobe, jeśli leżą obok skryptu. Testy sprawdzają ponawianie nieudanych zadań oraz zapis MP3 bez nadpisywania MP4. Test multimediów wymaga FFmpeg i FFprobe. Korzysta z tymczasowego lokalnego serwera HTTP. Drugie polecenie uruchom po zbudowaniu EXE na Windows, aby porównać osadzoną ikonę z oryginałem.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe tests\check_icon.py
 ```
 
 | Plik | Rola |
