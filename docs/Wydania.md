@@ -1,26 +1,27 @@
-# Pierwsze wydanie Fali
+# Wydania Fali na Windows
 
-## Test na Windows
+## Pobieranie i sprawdzanie paczki
 
-W zakładce **Actions** wybierz **Fala Windows → Run workflow** na gałęzi głównej. Po zakończeniu pobierz artefakt **Fala-Windows**. Rozpakuj go, a następnie rozpakuj znajdujący się w środku plik **Fala-Windows-x64.zip**.
-
-Automat sprawdza start programu z argumentem `--help`. Otwórz też okno aplikacji i sprawdź zapis MP3 z lokalnego filmu oraz pobranie własnego materiału MP4.
-
-## Szkic wydania
-
-W katalogu lokalnego repozytorium po wysłaniu zmian na GitHub oznacz sprawdzony commit. Przykład dla pierwszej wersji testowej w PowerShellu lub Git Bash.
-
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-Wysłanie tagu uruchamia kompilację i tworzy szkic w **Releases**. Otwórz szkic, uzupełnij opis zmian i sprawdź dołączone pliki. Po sprawdzeniu wersji użyj **Publish release**. Przy kolejnych wydaniach wybieraj nowy numer wersji.
-
-## Sprawdzenie pobranego pliku
-
-W PowerShellu w folderze z pobraną paczką wykonaj poniższe polecenie i porównaj wynik z wartością w pliku `SHA256SUMS.txt`.
+W sekcji [Releases](https://github.com/3mmajestic/Fala/releases) wybierz wersję i pobierz `Fala-Windows-x64.zip` oraz `SHA256SUMS.txt` z tego samego wydania. W PowerShellu w folderze z pobranymi plikami uruchom poniższe polecenia.
 
 ```powershell
-Get-FileHash .\Fala-Windows-x64.zip -Algorithm SHA256
+$expected = ((Get-Content .\SHA256SUMS.txt -First 1) -split '\s+')[0]
+$actual = (Get-FileHash .\Fala-Windows-x64.zip -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw 'Suma SHA-256 jest inna. Pobierz paczkę ponownie.' }
+'Suma SHA-256 jest zgodna.'
 ```
+
+Po rozpakowaniu otwórz `Start.txt`. Aplikacja korzysta z osobnej instalacji FFmpeg i FFprobe.
+
+## Budowanie wersji testowej
+
+W [Fala Windows](https://github.com/3mmajestic/Fala/actions/workflows/windows.yml) wybierz **Run workflow**, gałąź **main** i pozostaw pole wersji puste. Po zakończeniu pobierz artefakt **Fala-Windows** i rozpakuj go. W środku znajdziesz ZIP aplikacji oraz sumę kontrolną.
+
+Automat sprawdza zachowanie MP4 po eksporcie MP3 oraz start programu z argumentem `--help`. Na komputerze z Windows warto też otworzyć okno, zmienić język i sprawdzić konwersję własnego filmu.
+
+## Przygotowanie kolejnego wydania
+
+1. Wybierz nowy numer, np. `v0.1.1`. Zapisz opis zmian w `docs/releases/v0.1.1.md` i wyślij zmiany na `main`.
+2. Uruchom **Fala Windows** na `main` z tym numerem w polu wersji. Możesz też wysłać tag Git w formacie `vX.Y.Z`, co uruchomi budowanie z oznaczonego commitu. Wybierz jedną metodę dla danej wersji.
+3. Po testach i kompilacji GitHub Actions sprawdza sumę SHA-256 oraz zawartość ZIP-a i tworzy szkic wydania z plikami.
+4. W **Releases** otwórz szkic, sprawdź wersję, opis i oba załączniki. Użyj **Publish release**, aby udostępnić wydanie osobom z dostępem do repozytorium.

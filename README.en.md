@@ -2,62 +2,107 @@
 
 # Fala
 
-**Download music and video or extract audio from your own recordings.**
+**Download music and video. Extract audio from your own MP4 recordings.**
 
-Windows x64  ·  [Polski](README.md) / English  ·  Python 3.12
+Windows 10 and 11 x64  ·  [Polski](README.md) / English
 
-[Quick start](#quick-start)  ·  [Formats](#formats)  ·  [Command line](#command-line)  ·  [Build and test](#build-and-test)
+**[Download Fala for Windows](https://github.com/3mmajestic/Fala/releases/latest/download/Fala-Windows-x64.zip)**  ·  [All releases](https://github.com/3mmajestic/Fala/releases)  ·  [Quick start](#quick-start)  ·  [Troubleshooting](#troubleshooting)
 
-![Fala showing sample search results with two videos selected for download](docs/fala-en.png)
+![Fala displaying sample search results with two videos selected for MP4 download at up to 1080p](docs/fala-en.png)
 
 </div>
 
+Fala combines YouTube and SoundCloud search with direct links and local MP4 conversion. Pick individual tracks from a playlist or keep both a video and a separate audio copy in the same folder. The queue shows progress for each item.
+
 ## Quick start
 
-**Windows build** — if a release is available, extract `Fala-Windows-x64.zip` and follow `Start.txt`. Place FFmpeg and FFprobe next to `Fala.exe` or make both available on PATH.
+1. Download **[Fala-Windows-x64.zip](https://github.com/3mmajestic/Fala/releases/latest/download/Fala-Windows-x64.zip)** from **Releases → Assets**. Extract the entire archive to get `Fala.exe` and the bilingual `Start.txt` guide. The EXE includes Python.
+2. Set up **FFmpeg and FFprobe**. If both tools are already on `PATH`, continue to step 3. Otherwise, download [FFmpeg for Windows](https://ffmpeg.org/download.html#build-windows), extract it and copy `ffmpeg.exe` and `ffprobe.exe` from its `bin` folder next to `Fala.exe`.
+3. Open `Fala.exe` and select **English** or **Polski**. Install [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if your system needs it.
+4. Click **Change** on the right to choose where to save files. The default is `%USERPROFILE%\Music\MusicDownloader`.
 
-**From source**
+Fala asks for your language on every launch. The globe in the header lets you switch languages while keeping your selection, format and quality.
 
-1. Choose **Code → Download ZIP** and extract the archive.
-2. Install [Python 3.12](https://www.python.org/downloads/windows/) with the PATH option and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if needed.
-3. Download [FFmpeg for Windows](https://ffmpeg.org/download.html#build-windows). Copy `ffmpeg.exe` and `ffprobe.exe` from its `bin` folder next to `Start.bat`.
-4. Double-click `Start.bat`. The first run downloads dependencies into `.venv`. Keep the console window open while you use the app.
+## Three ways to use Fala
 
-Choose **English** or **Polski** each time the app opens. Use the globe in the header to change languages without losing your selection or download settings.
+### Download a video or playlist
 
-Some YouTube videos may require [Deno](https://deno.com/) on PATH.
+Paste a link into the search field and press **Enter**. Fala displays up to 200 playlist entries and selects the first one. Pick individual items or click **Select all**, switch to **Video** and set a quality limit. **Download** shows how many items you selected.
 
-## Formats
+### Search for music
 
-| Task | Control | Options |
+Choose **YouTube** or **SoundCloud**, enter an artist and track title, and click **Search**. Compare the artists and durations of up to 15 results. Select tracks and choose **Audio**. For supported formats, enable **Tags and cover art**. Metadata availability depends on the source.
+
+### Extract audio from your recordings
+
+Click **Choose MP4**, select one or more files, choose an audio format and click **Convert**. Fala reads the first audio track in each video. If a file already has the destination name, Fala adds a number, such as `Concert (2).mp3`. Conversion runs on your computer.
+
+## Formats and quality
+
+| Goal | Setting | Output |
 | --- | --- | --- |
-| Download video | Video | MP4 up to 480p, 720p, 1080p, 1440p, 4K or best available |
-| Download audio | Audio | Original, MP3, M4A, AAC, Opus, OGG, FLAC, WAV, ALAC |
-| Extract audio from local files | Choose MP4 | Eight audio formats, with batch selection |
+| Video | Video → MP4 | Best available or a limit of 480p, 720p, 1080p, 1440p or 4K |
+| Source audio | Audio → Original | Best audio stream available from a link |
+| Music for a media player | MP3, M4A, AAC | 96, 128, 192, 256 or 320 kb/s. MP3 also supports VBR V0 |
+| Smaller files | Opus, OGG Vorbis | 96 or 128 kb/s |
+| Further editing | FLAC, WAV, ALAC | Lossless encoding. ALAC uses the M4A container |
 
-Search YouTube or SoundCloud or paste a link. The first result is selected by default. Playlist previews show up to 200 entries. Available quality depends on the source.
+**Up to 1080p sets a ceiling.** A source available only at 720p will give you at most 720p. Increasing the bitrate or converting a lossy recording to FLAC cannot restore missing detail.
 
-**Queue** shows the current or most recent batch. **History** opens the containing folder for each saved file. Fala stores the last 100 entries and your output folder in `%USERPROFILE%\.fala.json`. File names include the output format and applicable quality settings so different exports can coexist.
+## Queue, history and files
 
-## Command line
+- **Queue** shows the current or most recent batch. **Cancel** stops pending tasks. A running FFmpeg step may finish first.
+- **History** lists the last 100 saves. Click the folder icon next to an entry to locate the file in Explorer.
+- **Download names** include a source identifier, format and selected quality limit. You can keep `[mp4-1080p].mp4` and `[mp3-320k].mp3` side by side. Repeating a download with the same settings may reuse a previous file.
+- **Local settings** include the output folder, titles and file paths in `%USERPROFILE%\.fala.json`. To reset them, close the app and move that file elsewhere. Your media stays in its original folders.
 
-After the first launch, open PowerShell in the project folder. CLI messages are in Polish.
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Missing FFmpeg or FFprobe | Check both EXE files are next to `Fala.exe` or available on `PATH`. Restart Fala. |
+| Download is disabled | Select at least one item, check for a missing tool warning and wait for any active batch to finish. |
+| Selected quality unavailable | Try **Best**. Available streams and codecs vary by service. |
+| YouTube download fails | Check for a newer Fala release. Some videos require [Deno](https://deno.com/) on `PATH`. |
+| No audio track | Open the file in a media player and check that it contains audio. |
+| A history entry points to a missing file | Check whether the file has been moved, renamed or deleted. |
+
+## For developers
+
+<details>
+<summary><strong>Run from source and use the command line</strong></summary>
+
+Clone the repository or choose **Code → Download ZIP** and extract it. Install [Python 3.12](https://www.python.org/downloads/windows/) with the PATH option. Follow the WebView2 and FFmpeg steps above, placing the tools next to `Start.bat`. The first run of this script installs dependencies into `.venv`. Keep the console window open.
+
+After the first launch, open PowerShell in the project folder. Replace `URL` with your own link.
 
 ```powershell
 .\.venv\Scripts\python.exe music_dl.py --help
 .\.venv\Scripts\python.exe music_dl.py "URL" -f mp4 --height 1080
+.\.venv\Scripts\python.exe music_dl.py "URL" -f mp3 -q 192 --no-tags
+.\.venv\Scripts\python.exe music_dl.py "URL" --playlist -f flac -o ".\Album"
 ```
 
-## Build and test
+Running without arguments opens the desktop app. The CLI uses Polish messages and selects the first YouTube result for text searches. Use `--playlist` for the whole playlist. An exit code of 1 indicates at least one requested target failed.
 
-Run `Build_EXE.bat` to create `dist/Fala.exe`. The script copies local FFmpeg and FFprobe executables when present. GitHub Actions packages the app with setup instructions.
+</details>
 
-Run the MP4 and MP3 regression test with FFmpeg and FFprobe installed.
+<details>
+<summary><strong>Build, test and navigate the code</strong></summary>
+
+`Build_EXE.bat` creates `dist\Fala.exe` and copies FFmpeg and FFprobe if present next to the script. The regression test requires both tools. It generates a short video, serves it locally and checks that exporting MP3 preserves the previous MP4.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-## Built with
+| File | Responsibility |
+| --- | --- |
+| [music_dl.py](music_dl.py) | Search, yt-dlp downloads, FFmpeg processing and CLI |
+| [desktop.py](desktop.py) | Queue, local conversion, history and pywebview integration |
+| [index.html](index.html) | Views, interaction and Polish and English interface strings |
+| [windows.yml](.github/workflows/windows.yml) | Tests, Windows build, EXE startup check and packaging |
 
-[pywebview](https://pywebview.flowrl.com/) hosts the interface, [yt-dlp](https://github.com/yt-dlp/yt-dlp) handles downloads and [FFmpeg](https://ffmpeg.org/) processes media.
+To verify a release, run `Get-FileHash .\Fala-Windows-x64.zip -Algorithm SHA256` in PowerShell and compare the result with `SHA256SUMS.txt` from the same release.
+
+</details>

@@ -2,68 +2,107 @@
 
 # Fala
 
-**Pobieraj filmy i muzykę. Wyciągaj dźwięk z własnych nagrań.**
+**Pobieraj muzykę i filmy. Zapisuj dźwięk z własnych nagrań MP4.**
 
-Windows x64  ·  Polski / [English](README.en.md)  ·  Python 3.12
+Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 
-[Uruchomienie](#uruchomienie)  ·  [Formaty](#formaty)  ·  [Terminal](#terminal)  ·  [Tworzenie wydań](docs/Wydania.md)
+**[Pobierz Falę na Windows](https://github.com/3mmajestic/Fala/releases/latest/download/Fala-Windows-x64.zip)**  ·  [Wszystkie wydania](https://github.com/3mmajestic/Fala/releases)  ·  [Pierwsze uruchomienie](#pierwsze-uruchomienie)  ·  [Pomoc](#pomoc)
 
-![Fala z przykładowymi wynikami wyszukiwania i dwoma filmami wybranymi do pobrania](docs/fala.png)
+![Fala z przykładowymi wynikami wyszukiwania i dwoma filmami wybranymi do pobrania w MP4 do 1080p](docs/fala.png)
 
 </div>
 
-## Uruchomienie
+Fala łączy wyszukiwanie w YouTube i SoundCloud z pobieraniem z linków i konwersją lokalnych plików MP4. Z jednej playlisty możesz wybrać kilka utworów, a z tego samego filmu zapisać osobno obraz z dźwiękiem i ścieżkę audio. W kolejce zobaczysz postęp każdego zadania.
 
-**Wersja EXE** — jeśli w sekcji Releases jest dostępne wydanie, pobierz `Fala-Windows-x64.zip` i rozpakuj pliki. Wykonaj krok 3 poniżej, umieszczając narzędzia obok `Fala.exe`, lub użyj instalacji FFmpeg i FFprobe dostępnej w PATH. Zainstaluj WebView2, jeśli go brakuje, i uruchom aplikację.
+## Pierwsze uruchomienie
 
-**Uruchomienie z kodu źródłowego**
+1. Pobierz **[Fala-Windows-x64.zip](https://github.com/3mmajestic/Fala/releases/latest/download/Fala-Windows-x64.zip)** z sekcji **Releases → Assets** i rozpakuj cały ZIP. W środku znajdziesz `Fala.exe` i dwujęzyczną instrukcję `Start.txt`. Wersja EXE zawiera Pythona.
+2. Przygotuj **FFmpeg i FFprobe**. Jeśli oba narzędzia są dostępne w `PATH`, przejdź do kroku 3. W innym przypadku pobierz [pakiet FFmpeg dla Windows](https://ffmpeg.org/download.html#build-windows), rozpakuj go i skopiuj z katalogu `bin` pliki `ffmpeg.exe` oraz `ffprobe.exe` do folderu z `Fala.exe`.
+3. Uruchom `Fala.exe` i wybierz **Polski** lub **English**. Okno wymaga [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Zainstaluj go, jeśli brakuje go w systemie.
+4. W panelu po prawej kliknij **Zmień**, aby ustawić folder zapisu. Domyślna lokalizacja to `%USERPROFILE%\Music\MusicDownloader`.
 
-1. Pobierz projekt przez **Code → Download ZIP** i rozpakuj archiwum.
-2. Zainstaluj [Python 3.12](https://www.python.org/downloads/windows/) i zaznacz opcję dodania Pythona do PATH. Do wyświetlania okna potrzebujesz [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-3. Pobierz [FFmpeg dla Windows](https://ffmpeg.org/download.html#build-windows). Skopiuj z katalogu `bin` pliki `ffmpeg.exe` i `ffprobe.exe` obok `Start.bat`.
-4. Kliknij dwukrotnie `Start.bat`. Pierwszy start wymaga internetu i tworzy środowisko `.venv`. Pozostaw konsolę otwartą podczas pracy.
+Przy każdym starcie Fala pyta o język. Przycisk z globusem pozwala zmienić go także w trakcie pracy. Zaznaczone pozycje, format i jakość pozostaną wybrane.
 
-Przy każdym uruchomieniu okna wybierz **Polski** lub **English**. Kliknij globus w nagłówku, żeby zmienić język w trakcie pracy. Zaznaczenie, format i jakość zostaną zachowane.
+## Trzy sposoby użycia
 
-Niektóre materiały YouTube mogą wymagać [Deno](https://deno.com/) w PATH.
+### Pobieranie filmu lub playlisty
 
-## Formaty
+Wklej link do pola wyszukiwania i naciśnij **Enter**. Fala pokazuje do 200 pozycji z playlisty. Początkowo zaznacza pierwszą. Wybierz nagrania lub kliknij **Zaznacz wszystko**, przełącz na **Wideo** i ustaw jakość. Przycisk **Pobierz** pokazuje liczbę wybranych pozycji.
 
-| Cel | Wybór w aplikacji | Dostępne opcje |
+### Wyszukiwanie muzyki
+
+Wybierz **YouTube** lub **SoundCloud**, wpisz nazwę wykonawcy i tytuł, a potem kliknij **Szukaj**. Porównaj autorów i czas trwania na liście maksymalnie 15 wyników. Zaznacz utwory i wybierz **Audio**. Dla obsługiwanych formatów możesz włączyć **Tagi i okładka**. Dostępność metadanych zależy od źródła.
+
+### Dźwięk z nagrania na dysku
+
+Kliknij **Wybierz MP4** i wskaż jeden film lub kilka plików. Wybierz format dźwięku i kliknij **Konwertuj**. Fala odczyta pierwszą ścieżkę audio każdego filmu. Jeśli nazwa wynikowa jest zajęta, dopisze numer, na przykład `Koncert (2).mp3`. Konwersja odbywa się lokalnie.
+
+## Formaty i jakość
+
+| Cel | Ustawienie | Co otrzymasz |
 | --- | --- | --- |
-| Film z linku | Wideo | MP4 do 480p, 720p, 1080p, 1440p, 4K lub najlepsza dostępna jakość |
-| Muzyka z linku | Audio | Oryginał, MP3, M4A, AAC, Opus, OGG, FLAC, WAV, ALAC |
-| Dźwięk z dysku | Wybierz MP4 | Osiem formatów audio, także dla kilku plików jednocześnie |
+| Film | Wideo → MP4 | Najlepszy dostępny wariant lub limit 480p, 720p, 1080p, 1440p albo 4K |
+| Dźwięk w jakości źródła | Audio → Oryginał | Najlepsza dostępna ścieżka audio z linku |
+| Muzyka do odtwarzacza | MP3, M4A, AAC | 96, 128, 192, 256 lub 320 kb/s. MP3 obsługuje też VBR V0 |
+| Małe pliki | Opus, OGG Vorbis | 96 lub 128 kb/s |
+| Dalsza obróbka | FLAC, WAV, ALAC | Zapis bezstratny. ALAC trafia do kontenera M4A |
 
-## Jak korzystać
+**„Do 1080p” wyznacza górny limit.** Jeśli źródło oferuje najwyżej 720p, Fala zapisze najwyżej 720p. Konwersja stratnego nagrania do FLAC lub zwiększenie bitrate nie przywróci utraconych szczegółów.
 
-- Wpisz frazę dla YouTube lub SoundCloud albo wklej link. Domyślnie zaznaczony jest pierwszy wynik. Widok playlisty obejmuje do 200 pozycji.
-- Wybierz **Wideo** i ustaw maksymalną rozdzielczość MP4. Dostępna jakość zależy od źródła.
-- Użyj **Wybierz MP4**, aby zapisać audio z lokalnych filmów jako MP3, M4A, AAC, Opus, OGG, FLAC, WAV lub ALAC.
-- Nazwa pobranego pliku zawiera format i wybraną jakość. Możesz zachować film i jego wersję audio w tym samym folderze.
-- W **Kolejce** sprawdzisz postęp. **Historia** przechowuje do 100 ostatnich zapisów. Aplikacja zapisuje historię i folder docelowy lokalnie w `%USERPROFILE%\.fala.json`.
+## Kolejka, historia i pliki
 
-## Terminal
+- **Kolejka** pokazuje bieżącą lub ostatnią serię. **Anuluj** zatrzymuje pozostałe zadania. Trwający etap FFmpeg może się jeszcze zakończyć.
+- **Historia** zawiera do 100 ostatnich zapisów. Kliknij ikonę folderu obok pozycji, aby odnaleźć plik w Eksploratorze.
+- **Nazwy pobrań** zawierają identyfikator źródła, format i wybrany limit jakości. Wersje `[mp4-1080p].mp4` i `[mp3-320k].mp3` mogą leżeć obok siebie. Powtórzenie tych samych ustawień może wykorzystać wcześniejszy plik.
+- **Dane lokalne** obejmują folder docelowy oraz historię z tytułami i ścieżkami w `%USERPROFILE%\.fala.json`. Aby zresetować te dane, zamknij aplikację i przenieś ten plik w inne miejsce. Pobrane multimedia zostają w swoich folderach.
 
-Po pierwszym uruchomieniu otwórz PowerShell w katalogu projektu.
+## Pomoc
+
+| Objaw | Co sprawdzić |
+| --- | --- |
+| Brak FFmpeg lub FFprobe | Sprawdź, czy oba pliki EXE znajdują się obok `Fala.exe` lub w `PATH`. Uruchom Falę ponownie. |
+| Przycisk pobierania jest nieaktywny | Zaznacz co najmniej jedną pozycję, sprawdź komunikat o FFmpeg i poczekaj na zakończenie bieżącej serii. |
+| Wybrany wariant jest niedostępny | Spróbuj ustawienia **Najlepsza**. Dostępne ścieżki i kodeki zależą od serwisu. |
+| Problem z materiałem YouTube | Sprawdź najnowsze wydanie Fali. Niektóre materiały wymagają [Deno](https://deno.com/) w `PATH`. |
+| Film nie zawiera ścieżki audio | Otwórz plik w odtwarzaczu i sprawdź, czy zawiera dźwięk. |
+| Historia wskazuje brakujący plik | Sprawdź, czy plik został przeniesiony, przemianowany lub usunięty. |
+
+## Dla programistów
+
+<details>
+<summary><strong>Uruchomienie ze źródeł i terminal</strong></summary>
+
+Pobierz kod przez **Code → Download ZIP** lub sklonuj repozytorium. Zainstaluj [Pythona 3.12](https://www.python.org/downloads/windows/) z opcją dodania do PATH. Przygotuj WebView2 i narzędzia FFmpeg jak wyżej, umieszczając pliki EXE obok `Start.bat`. Pierwszy start skryptu pobiera zależności do `.venv`. Pozostaw okno konsoli otwarte.
+
+Po pierwszym uruchomieniu otwórz PowerShell w katalogu projektu. W przykładach zastąp `URL` własnym linkiem.
 
 ```powershell
 .\.venv\Scripts\python.exe music_dl.py --help
-.\.venv\Scripts\python.exe music_dl.py "LINK" -f mp4 --height 1080
+.\.venv\Scripts\python.exe music_dl.py "URL" -f mp4 --height 1080
+.\.venv\Scripts\python.exe music_dl.py "URL" -f mp3 -q 192 --no-tags
+.\.venv\Scripts\python.exe music_dl.py "URL" --playlist -f flac -o ".\Album"
 ```
 
-## Budowanie na Windows
+Bez argumentów otwiera się okno. W terminalu fraza wyszukuje pierwszy wynik YouTube. Opcja `--playlist` dotyczy całej playlisty. Kod wyjścia 1 sygnalizuje nieudane pobranie co najmniej jednego z przekazanych celów.
 
-Uruchom `Build_EXE.bat`. Skrypt utworzy `dist/Fala.exe` i skopiuje lokalne narzędzia FFmpeg i FFprobe, jeśli leżą obok skryptu. GitHub Actions pakuje samą aplikację z instrukcją instalacji zależności.
+</details>
 
-[Budowanie w GitHub Actions i publikacja wersji](docs/Wydania.md)
+<details>
+<summary><strong>Budowanie, testy i struktura projektu</strong></summary>
 
-Test zapisu MP4 i MP3 z tego samego źródła wymaga FFmpeg i FFprobe.
+`Build_EXE.bat` tworzy `dist\Fala.exe` i kopiuje lokalne FFmpeg i FFprobe, jeśli leżą obok skryptu. Test wymaga obu narzędzi. Generuje krótki film, udostępnia go na lokalnym serwerze i sprawdza, czy pobranie MP3 zachowuje wcześniejszy MP4.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-## Technologie
+| Plik | Rola |
+| --- | --- |
+| [music_dl.py](music_dl.py) | Wyszukiwanie, pobieranie przez yt-dlp, przetwarzanie FFmpeg i CLI |
+| [desktop.py](desktop.py) | Kolejka, lokalna konwersja, historia i komunikacja z pywebview |
+| [index.html](index.html) | Widoki, interakcje i polskie oraz angielskie teksty interfejsu |
+| [windows.yml](.github/workflows/windows.yml) | Test, kompilacja Windows, sprawdzenie startu EXE i pakowanie |
 
-[pywebview](https://pywebview.flowrl.com/) wyświetla interfejs, [yt-dlp](https://github.com/yt-dlp/yt-dlp) obsługuje źródła, a [FFmpeg](https://ffmpeg.org/) przetwarza multimedia.
+[Instrukcja tworzenia wydań i sprawdzania SHA-256](docs/Wydania.md)
+
+</details>
