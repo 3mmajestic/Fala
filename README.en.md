@@ -6,6 +6,8 @@
 
 <div align="center">
 
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) [![Version](https://img.shields.io/badge/Version-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) ![Development](https://img.shields.io/badge/Development-Paused-BF8700)
+
 **Download a video, save music or extract audio from your own MP4 files.**
 
 *Fun fact: Fala means “wave” in Polish. Sound travels in waves, making the name a fitting reference to music and audio, while the logo resembles an audio waveform.*
@@ -174,3 +176,11 @@ Running without arguments opens the desktop app. The CLI uses Polish messages an
 [Release workflow and SHA-256 verification (Polish)](docs/Wydania.md)
 
 </details>
+
+## A message from the author
+
+Fala was created out of a passion for programming and a desire to build something useful for others. The project is not intended to generate profit. If you enjoy the app, consider leaving a star ⭐ on [GitHub](https://github.com/3mmajestic/Fala). It is a small gesture that motivates me to create more projects.
+
+Thank you for your interest!
+
+— 3mmajestic
