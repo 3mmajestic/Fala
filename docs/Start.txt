@@ -1,30 +1,22 @@
-FALA   /   Windows x64
+FALA RUST / Windows x64 / wersja testowa
 
-1. Rozpakuj archiwum do własnego folderu.
-2. Jeśli masz już ffmpeg.exe i ffprobe.exe w PATH, przejdź do kroku 3.
-   W przeciwnym razie pobierz wersję dla Windows z
-   https://ffmpeg.org/download.html#build-windows
-   i skopiuj oba pliki z katalogu bin obok Fala.exe.
-3. Uruchom Fala.exe. Do wyświetlania okna potrzebujesz WebView2 Runtime.
+1. Umieść Fala.exe w wybranym folderze (artefakt CI może nazywać się fala-desktop.exe).
+2. Pobierz samodzielny yt-dlp.exe z https://github.com/yt-dlp/yt-dlp/releases
+   oraz ffmpeg.exe i ffprobe.exe z https://ffmpeg.org/download.html#build-windows
+   i umieść je obok aplikacji lub w PATH. Niektóre źródła wymagają też Deno.
+3. Uruchom aplikację. W razie potrzeby zainstaluj WebView2 Runtime:
    https://developer.microsoft.com/microsoft-edge/webview2/
 
 Wklej link lub wpisz tytuł. Wybierz Audio albo Wideo, zaznacz wyniki
-i kliknij Pobierz. Przycisk Wybierz MP4 służy do konwersji plików z dysku.
-Niektóre materiały YouTube mogą wymagać Deno w PATH.
+i kliknij Pobierz. Wybierz MP4 umożliwia lokalną konwersję.
 
-Przy każdym starcie wybierz język. Ikona globusa pozwala zmienić go w trakcie pracy.
+ENGLISH / Windows x64 / preview
 
-ENGLISH   /   Windows x64
+1. Put Fala.exe (or fala-desktop.exe from CI) in a folder of your choice.
+2. Place standalone yt-dlp.exe, ffmpeg.exe and ffprobe.exe next to the app
+   or on PATH. Download them from the official links above. Some sources
+   also require Deno.
+3. Launch the application and install WebView2 Runtime if needed.
 
-1. Extract the archive to a folder of your choice.
-2. If FFmpeg and FFprobe are already on PATH, continue to step 3.
-   Otherwise download FFmpeg for Windows from
-   https://ffmpeg.org/download.html#build-windows
-   and copy ffmpeg.exe and ffprobe.exe from bin next to Fala.exe.
-3. Open Fala.exe and choose English. Use the globe to change the language.
-   If needed, install Microsoft Edge WebView2 Runtime from
-   https://developer.microsoft.com/microsoft-edge/webview2/
-
-Search for a title or paste a link, select Audio or Video and click Download.
-Choose MP4 extracts audio from files on your computer. Some YouTube videos
-may require Deno on PATH.
+Search or paste a link, select Audio or Video and click Download.
+Choose MP4 extracts audio from local files.

@@ -2,9 +2,9 @@ name: Fala Rust preview
 on:
   push:
     branches: ['migration/rust']
-    paths: ['rust/**', 'index.html', 'assets/Fala.ico', '.github/workflows/rust-preview.yml']
+    paths: ['rust/**', 'index.html', 'assets/Fala.ico', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', '.github/workflows/rust-preview.yml']
   pull_request:
-    paths: ['rust/**', 'index.html', 'assets/Fala.ico', '.github/workflows/rust-preview.yml']
+    paths: ['rust/**', 'index.html', 'assets/Fala.ico', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', '.github/workflows/rust-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,9 +28,13 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal
       - run: cargo +stable test --manifest-path rust/Cargo.toml --features gui
-      - run: cargo +stable build --manifest-path rust/Cargo.toml --release --features gui --bin fala-desktop
+      - name: Build Windows preview with project script
+        shell: cmd
+        run: Build_EXE.bat
       - uses: actions/upload-artifact@v6
         with:
           name: Fala-Rust-preview-Windows-x64
-          path: rust/target/release/fala-desktop.exe
+          path: |
+            dist/Fala.exe
+            dist/Start.txt
           if-no-files-found: error

@@ -11,18 +11,14 @@ if ($actual -ne $expected) { throw 'Suma SHA-256 jest inna. Pobierz paczkę pono
 'Suma SHA-256 jest zgodna.'
 ```
 
-Po rozpakowaniu otwórz `Start.txt`. Aplikacja korzysta z osobnej instalacji FFmpeg i FFprobe.
+Po rozpakowaniu otwórz `Start.txt`. Stabilne wydania Python korzystają z osobnej instalacji FFmpeg i FFprobe.
 
-## Budowanie wersji testowej
+## Budowanie wersji testowej Rust
 
-W [Fala Windows](https://github.com/3mmajestic/Fala/actions/workflows/windows.yml) wybierz **Run workflow**, gałąź **main** i pozostaw pole wersji puste. Po zakończeniu pobierz artefakt **Fala-Windows** i rozpakuj go. W środku znajdziesz ZIP aplikacji oraz sumę kontrolną.
+W [Fala Rust preview](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml) wybierz **Run workflow** i gałąź **migration/rust**. Po zielonej kompilacji pobierz artefakt **Fala-Rust-preview-Windows-x64**. Zawiera `fala-desktop.exe`; osobno przygotuj yt-dlp, FFmpeg i FFprobe zgodnie z [instrukcją](Start.txt).
 
-Automat sprawdza zachowanie MP4 po eksporcie MP3, ponawianie nieudanych zadań, zgodność ikon w EXE z `assets/Fala.ico` i start programu z argumentem `--help`. Na komputerze z Windows warto też otworzyć okno, zmienić język i sprawdzić konwersję własnego filmu.
+Lokalnie uruchom `Build_EXE.bat`. Wynikiem jest `dist/Fala.exe` i instrukcja Start.txt. Workflow sprawdza testy Rust i buduje wersję GUI dla Windows. Testy ręczne na Windows 10/11 nadal są potrzebne.
 
-## Przygotowanie kolejnego wydania
+## Przygotowanie wydania Rust
 
-1. Wybierz nowy numer, np. `v0.2.1`. Zapisz opis zmian w `docs/releases/v0.2.1.md` i wyślij zmiany na `main`.
-2. Uruchom **Fala Windows** na `main` z tym numerem w polu wersji. Możesz też wysłać tag Git w formacie `vX.Y.Z`, co uruchomi budowanie z oznaczonego commitu. Wybierz jedną metodę dla danej wersji.
-3. Po testach i kompilacji GitHub Actions sprawdza sumę SHA-256 oraz zawartość ZIP-a i tworzy szkic wydania z plikami.
-4. Porównaj wersje zainstalowanych pakietów z [wykazem komponentów](../THIRD_PARTY_NOTICES.md). Przy zmianie ikony zaktualizuj również `assets/Fala.png` w nagłówkach obu README. Sprawdź odnośniki do wersji, pliku ZIP i sumy kontrolnej.
-5. W **Releases** otwórz szkic, sprawdź wersję, opis i oba załączniki. Użyj **Publish release**, aby udostępnić wydanie osobom z dostępem do repozytorium.
+Automatyczna publikacja stabilnej wersji Rust nie jest jeszcze skonfigurowana. Przed publikacją zweryfikuj działanie GUI, pobierania i konwersji, skład paczki i licencje zależności, przygotuj ZIP oraz sumę SHA-256 i opis wydania. Nie publikuj kompilacji testowej jako stabilnej wersji bez weryfikacji.
