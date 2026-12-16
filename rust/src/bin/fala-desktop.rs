@@ -30,7 +30,16 @@ fn contrast(a:Color32,b:Color32)->f32 {
     let a=luminance(a);let b=luminance(b);
     (a.max(b)+0.05)/(a.min(b)+0.05)
 }
-fn theme_colors(rgb:[u8;3])->(Color32,Color32) {
+#[derive(Clone, Copy)]
+struct Palette {
+    accent: Color32,
+    primary: Color32,
+    soft: Color32,
+    hover: Color32,
+    border: Color32,
+}
+impl Palette {
+    fn new(rgb:[u8;3])->Self {
     let raw=Color32::from_rgb(rgb[0],rgb[1],rgb[2]);
     let mut accent=raw;
     while contrast(accent,SURFACE)<4.5 {
@@ -44,19 +53,26 @@ fn theme_colors(rgb:[u8;3])->(Color32,Color32) {
         if next==primary{primary=Color32::BLACK;break;}
         primary=next;
     }
-    (accent,primary)
+    Self { accent, primary, soft:mix(SURFACE,accent,0.12),
+        hover:mix(SURFACE,accent,0.20), border:mix(BORDER,accent,0.48) }
+    }
 }
 fn accent(ui:&egui::Ui)->Color32{ui.visuals().selection.stroke.color}
 fn primary_color(ui:&egui::Ui)->Color32{ui.visuals().selection.bg_fill}
 fn apply_theme(ctx:&egui::Context,rgb:[u8;3]){
-    let (accent,primary)=theme_colors(rgb);
+    let p=Palette::new(rgb);
     let mut visuals=ctx.style().visuals.clone();
-    visuals.selection.bg_fill=primary;
-    visuals.selection.stroke=egui::Stroke::new(1.0,accent);
-    visuals.widgets.hovered.bg_fill=mix(SURFACE,accent,0.12);
-    visuals.widgets.hovered.weak_bg_fill=visuals.widgets.hovered.bg_fill;
-    visuals.widgets.active.bg_fill=primary;
-    visuals.widgets.active.weak_bg_fill=primary;
+    visuals.selection.bg_fill=p.primary;
+    visuals.selection.stroke=egui::Stroke::new(1.0,p.accent);
+    visuals.widgets.hovered.bg_fill=p.hover;
+    visuals.widgets.hovered.weak_bg_fill=p.hover;
+    visuals.widgets.hovered.bg_stroke=egui::Stroke::new(1.0,p.border);
+    visuals.widgets.active.bg_fill=p.primary;
+    visuals.widgets.active.weak_bg_fill=p.primary;
+    visuals.widgets.active.bg_stroke=egui::Stroke::new(1.0,p.accent);
+    visuals.widgets.open.bg_fill=p.soft;
+    visuals.widgets.open.weak_bg_fill=p.soft;
+    visuals.widgets.open.bg_stroke=egui::Stroke::new(1.0,p.border);
     visuals.widgets.active.fg_stroke=egui::Stroke::new(1.0,TEXT);
     visuals.widgets.hovered.fg_stroke=egui::Stroke::new(1.0,TEXT);
     visuals.widgets.open.fg_stroke=egui::Stroke::new(1.0,TEXT);
@@ -72,6 +88,29 @@ fn primary(ui:&egui::Ui,label: String) -> egui::Button<'static> {
         .min_size(egui::vec2(112.0, 44.0))
 }
 
+const ACTION_SIZE: [f32;2]=[152.0,40.0];
+
+fn action_button(ui:&mut egui::Ui,label:&str,enabled:bool,filled:bool)->egui::Response{
+    let fill=if filled{primary_color(ui)}else{SURFACE};
+    let stroke=if filled{egui::Stroke::NONE}else{egui::Stroke::new(1.0,BORDER)};
+    ui.add_enabled_ui(enabled,|ui|{
+        ui.add_sized(ACTION_SIZE,egui::Button::new(label).fill(fill).stroke(stroke))
+    }).inner
+}
+
+fn choice_button(ui:&mut egui::Ui,label:&str,selected:bool,enabled:bool)->egui::Response{
+    let fill=if selected{primary_color(ui)}else{SIDEBAR};
+    let stroke=egui::Stroke::new(1.0,if selected{accent(ui)}else{BORDER});
+    ui.add_enabled(enabled,egui::Button::new(label).fill(fill).stroke(stroke))
+}
+
+fn progress(ui:&mut egui::Ui,fraction:f32,label:String){
+    // Put the label above the bar, so it remains readable at every fill level.
+    ui.label(RichText::new(label).size(12.0).color(TEXT));
+    ui.add(egui::ProgressBar::new(fraction.clamp(0.0,1.0))
+        .desired_height(8.0).fill(accent(ui)));
+}
+
 fn heading(ui: &mut egui::Ui, title: &str, subtitle: &str) {
     ui.label(RichText::new(title).size(30.0).strong().color(TEXT));
     ui.label(RichText::new(subtitle).size(14.0).color(MUTED));
@@ -80,7 +119,7 @@ fn heading(ui: &mut egui::Ui, title: &str, subtitle: &str) {
 
 fn empty_state(ui: &mut egui::Ui, title: &str, subtitle: &str) {
     ui.add_space(8.0);
-    surface(SURFACE).show(ui, |ui| {
+    surface(mix(SURFACE,accent(ui),0.045)).stroke(egui::Stroke::new(1.0,mix(BORDER,accent(ui),0.30))).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.vertical_centered(|ui| {
             ui.add_space(8.0);
@@ -130,8 +169,15 @@ fn status_dot(ui:&mut egui::Ui, color:Color32){
 fn nav_button(ui:&mut egui::Ui,page:Page,label:&str,active:bool)->egui::Response{
     let (rect,response)=ui.allocate_exact_size(egui::vec2(ui.available_width(),46.0),egui::Sense::click());
     let painter=ui.painter();
-    let fill=if active{mix(SIDEBAR,accent(ui),0.19)}else if response.hovered(){SURFACE}else{SIDEBAR};
+    let fill=if active{mix(SIDEBAR,accent(ui),0.22)}else if response.hovered(){mix(SURFACE,accent(ui),0.10)}else{SIDEBAR};
     painter.rect_filled(rect,12,fill);
+    if active || response.has_focus(){
+        painter.rect_stroke(rect,12,egui::Stroke::new(1.0,mix(BORDER,accent(ui),0.55)),egui::StrokeKind::Inside);
+    }
+    if active{
+        let marker=egui::Rect::from_center_size(egui::pos2(rect.left()+3.0,rect.center().y),egui::vec2(3.0,22.0));
+        painter.rect_filled(marker,2,accent(ui));
+    }
     let color=if active{accent(ui)}else{MUTED};
     let c=egui::pos2(rect.left()+20.0,rect.center().y);
     let stroke=egui::Stroke::new(1.7,color);
@@ -226,7 +272,7 @@ impl Fala {
         let saved_gui=queue.gui_settings();
         let theme_rgb=saved_gui.accent;
         let lang=if saved_gui.language=="en"{Lang::En}else{Lang::Pl};
-        let (initial_accent,initial_primary)=theme_colors(theme_rgb);
+        let initial=Palette::new(theme_rgb);
         let mut visuals = egui::Visuals::dark();
         visuals.panel_fill = BG;
         visuals.window_fill = SURFACE;
@@ -234,8 +280,8 @@ impl Fala {
         visuals.faint_bg_color = SIDEBAR;
         visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, TEXT);
         visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0, TEXT);
-        visuals.selection.bg_fill = initial_primary;
-        visuals.selection.stroke = egui::Stroke::new(1.0, initial_accent);
+        visuals.selection.bg_fill = initial.primary;
+        visuals.selection.stroke = egui::Stroke::new(1.0, initial.accent);
         for widget in [&mut visuals.widgets.inactive, &mut visuals.widgets.hovered, &mut visuals.widgets.active, &mut visuals.widgets.open, &mut visuals.widgets.noninteractive] {
             widget.corner_radius = egui::CornerRadius::same(8);
             widget.bg_stroke = egui::Stroke::new(1.0, BORDER);
@@ -244,8 +290,8 @@ impl Fala {
         visuals.widgets.inactive.weak_bg_fill = SURFACE;
         visuals.widgets.hovered.bg_fill = Color32::from_rgb(47, 42, 67);
         visuals.widgets.hovered.weak_bg_fill = visuals.widgets.hovered.bg_fill;
-        visuals.widgets.active.bg_fill = initial_primary;
-        visuals.widgets.active.weak_bg_fill = initial_primary;
+        visuals.widgets.active.bg_fill = initial.primary;
+        visuals.widgets.active.weak_bg_fill = initial.primary;
         ctx.set_visuals(visuals);
         let mut style = (*ctx.style()).clone();
         style.spacing.item_spacing = egui::vec2(10.0, 8.0);
@@ -348,7 +394,7 @@ impl Fala {
                 ui.label(RichText::new(l.t("Źródło","Source")).color(MUTED).small());
                 for (id,name) in [("youtube","YouTube"),("soundcloud","SoundCloud")] {
                     let active=self.source==id;
-                    if ui.add(egui::Button::new(name).fill(if active { primary_color(ui) } else { SIDEBAR })).clicked(){self.source=id;}
+                    if choice_button(ui,name,active,true).clicked(){self.source=id;}
                 }
                 if ui.add_enabled(self.search.is_none(),egui::Button::new(l.t("Importuj MP4","Import MP4"))).clicked(){self.import();}
             });
@@ -373,8 +419,8 @@ impl Fala {
             ui.label(RichText::new(l.t("Ustawienia pobierania","Download settings")).size(16.0).strong());
             ui.horizontal_wrapped(|ui|{
                 ui.label(RichText::new(l.t("Tryb","Mode")).color(MUTED));
-                if ui.add(egui::Button::new(l.t("Audio","Audio")).fill(if self.codec!="mp4"{primary_color(ui)}else{SIDEBAR})).clicked()&&self.codec=="mp4"{self.codec="mp3".into();}
-                if ui.add_enabled(!self.local,egui::Button::new(l.t("Wideo","Video")).fill(if self.codec=="mp4"{primary_color(ui)}else{SIDEBAR})).clicked(){self.codec="mp4".into();}
+                if choice_button(ui,l.t("Audio","Audio"),self.codec!="mp4",true).clicked()&&self.codec=="mp4"{self.codec="mp3".into();}
+                if choice_button(ui,l.t("Wideo","Video"),self.codec=="mp4",!self.local).clicked(){self.codec="mp4".into();}
                 ui.separator();
                 ui.label(RichText::new(l.t("Format","Format")).color(MUTED));
                 let video=self.codec=="mp4";
@@ -449,7 +495,7 @@ impl Fala {
                 count_label(ui,failed,l.t("Błędy","Failed"),RED);ui.separator();
                 count_label(ui,jobs.len().saturating_sub(done+failed+cancelled),l.t("Pozostałe","Remaining"),accent(ui));
             });
-            if !jobs.is_empty(){ui.add(egui::ProgressBar::new((done+failed+cancelled) as f32/jobs.len() as f32).text(format!("{}/{}",done+failed+cancelled,jobs.len())));}
+            if !jobs.is_empty(){progress(ui,(done+failed+cancelled) as f32/jobs.len() as f32,format!("{}: {}/{}",l.t("Zakończone","Finished"),done+failed+cancelled,jobs.len()));}
             ui.horizontal_wrapped(|ui|{
                 if ui.add_enabled(busy,egui::Button::new(l.t("Anuluj kolejkę","Cancel queue"))).clicked(){self.queue.cancel();}
                 if ui.add_enabled(!busy&&failed>0,primary(ui,l.t("Ponów nieudane","Retry failed").to_owned())).clicked(){let r=self.queue.retry_failed();self.show_result(r);}
@@ -465,7 +511,7 @@ impl Fala {
                     let status=j["status"].as_str().unwrap_or("");
                     let c=match status{"done"=>GREEN,"failed"=>RED,"waiting"|"cancelled"=>MUTED,_=>accent(ui)};
                     ui.label(RichText::new(format!("{} · {}",l.status(status),j["codec"].as_str().unwrap_or("").to_uppercase())).color(c));
-                    if let Some(p)=j["pct"].as_f64(){ui.add(egui::ProgressBar::new((p/100.0).clamp(0.0,1.0) as f32).show_percentage());}
+                    if let Some(p)=j["pct"].as_f64(){progress(ui,(p/100.0) as f32,format!("{p:.0}%"));}
                     else if ["connecting","downloading","processing","converting"].contains(&status){ui.spinner();}
                     if let Some(detail)=j["detail"].as_str().filter(|s|!s.is_empty()){ui.label(RichText::new(detail).color(MUTED));}
                 });
@@ -498,11 +544,11 @@ impl Fala {
 
     fn settings_ui(&mut self,ui:&mut egui::Ui,busy:bool){
         let l=self.lang;
-        heading(ui,l.t("Ustawienia","Settings"),l.t("Dostosuj Falę do siebie.","Make Fala your own."));
+        heading(ui,l.t("Ustawienia","Settings"),l.t("Wygląd i zachowanie aplikacji.","Appearance and application preferences."));
         surface(SURFACE).show(ui,|ui|{
             ui.set_width(ui.available_width());
             ui.label(RichText::new(l.t("Wygląd","Appearance")).size(18.0).strong());
-            ui.label(RichText::new(l.t("Wybierz kolor akcentu. Podgląd działa od razu; zapisz, aby zachować go po zamknięciu.","Choose an accent. Preview changes instantly; save to keep them after closing.")).color(MUTED));
+            ui.label(RichText::new(l.t("Ciemny interfejs pozostaje neutralny. Kolor akcentu zmienia zaznaczenia, przyciski i wskaźniki postępu.","The dark interface stays neutral. The accent changes selections, buttons and progress indicators.")).color(MUTED));
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui|{
                 for (pl,en,rgb) in [
@@ -526,35 +572,49 @@ impl Fala {
                 ui.label(RichText::new(format!("#{r:02X}{g:02X}{b:02X}")).monospace().color(MUTED));
             });
             ui.label(RichText::new(l.t("Kolory tekstu i przycisków są dopasowywane automatycznie dla czytelności.","Text and button colors adapt automatically for readability.")).small().color(MUTED));
-            let (preview_accent,preview_primary)=theme_colors(self.theme_rgb);
-            ui.horizontal_wrapped(|ui|{
-                status_dot(ui,preview_accent);
-                ui.label(RichText::new(l.t("Podgląd akcentu","Accent preview")).color(preview_accent));
-                ui.add(egui::Button::new(RichText::new(l.t("Podgląd przycisku","Button preview")).color(TEXT)).fill(preview_primary));
+            let preview=Palette::new(self.theme_rgb);
+            row_card(ui,preview.soft,false).stroke(egui::Stroke::new(1.0,preview.border)).show(ui,|ui|{
+                ui.set_width(ui.available_width());
+                ui.horizontal_wrapped(|ui|{
+                    status_dot(ui,preview.accent);
+                    ui.label(RichText::new(l.t("Podgląd akcentu","Accent preview")).color(preview.accent).strong());
+                    ui.label(RichText::new(l.t("Aktywny element","Active item")).color(TEXT).background_color(preview.primary));
+                });
+                ui.add(egui::ProgressBar::new(0.65).desired_height(8.0).fill(preview.accent));
             });
+            ui.add_space(4.0);
+            let dirty=self.theme_rgb!=self.saved_gui.accent;
+            ui.label(RichText::new(if dirty{l.t("Niezapisane zmiany","Unsaved changes")}else{l.t("Akcent zapisany","Accent saved")}).small().color(if dirty{preview.accent}else{MUTED}));
             ui.horizontal_wrapped(|ui|{
-                let dirty=self.theme_rgb!=self.saved_gui.accent;
-                if ui.add_enabled(dirty,primary(ui,l.t("Zapisz motyw","Save theme").to_owned())).clicked(){
+                if action_button(ui,l.t("Zapisz akcent","Save accent"),dirty,true).clicked(){
                     let mut settings=self.saved_gui.clone();settings.accent=self.theme_rgb;self.save_gui(settings);
                 }
-                if ui.button(l.t("Domyślny fiolet","Default purple")).clicked(){self.theme_rgb=DEFAULT_ACCENT;}
-                if ui.add_enabled(dirty,egui::Button::new(l.t("Cofnij zmiany","Discard changes"))).clicked(){self.theme_rgb=self.saved_gui.accent;}
+                if action_button(ui,l.t("Domyślny fiolet","Default purple"),self.theme_rgb!=DEFAULT_ACCENT,false).clicked(){self.theme_rgb=DEFAULT_ACCENT;}
+                if action_button(ui,l.t("Cofnij zmiany","Discard changes"),dirty,false).clicked(){self.theme_rgb=self.saved_gui.accent;}
             });
         });
         surface(SURFACE).show(ui,|ui|{
             ui.set_width(ui.available_width());
-            ui.label(RichText::new(l.t("Folder zapisu","Output folder")).size(18.0).strong());
+            ui.label(RichText::new(l.t("Zachowanie","Behavior")).size(18.0).strong());
+            ui.horizontal_wrapped(|ui|{
+                ui.label(l.t("Język","Language"));
+                if choice_button(ui,"Polski",self.lang==Lang::Pl,true).clicked(){self.lang=Lang::Pl;}
+                if choice_button(ui,"English",self.lang==Lang::En,true).clicked(){self.lang=Lang::En;}
+            });
+            ui.separator();
+            ui.label(RichText::new(l.t("Folder zapisu","Output folder")).strong());
             ui.label(self.queue.snapshot(false)["folder"].as_str().unwrap_or(""));
             ui.horizontal_wrapped(|ui|{
-                if ui.add_enabled(!busy,egui::Button::new(l.t("Zmień folder","Change folder"))).clicked(){
+                if action_button(ui,l.t("Zmień folder","Change folder"),!busy,false).clicked(){
                     if let Some(folder)=rfd::FileDialog::new().pick_folder(){let r=self.queue.set_folder(folder);self.show_result(r);}
                 }
-                if ui.button(l.t("Otwórz folder","Open folder")).clicked(){self.reveal(-1);}
+                if action_button(ui,l.t("Otwórz folder","Open folder"),true,false).clicked(){self.reveal(-1);}
             });
         });
         surface(SURFACE).show(ui,|ui|{
             ui.set_width(ui.available_width());
-            ui.label(RichText::new(concat!("Fala ",env!("CARGO_PKG_VERSION"))).size(18.0).strong());
+            ui.label(RichText::new(l.t("O programie","About")).size(18.0).strong());
+            ui.label(RichText::new(concat!("Fala ",env!("CARGO_PKG_VERSION"))).strong());
             ui.label(l.t("Downloader i konwerter multimediów · 3mmajestic","Media downloader and converter · 3mmajestic"));
             ui.label(RichText::new(l.t("Rust / egui · Bez odtwarzacza, kont i telemetrii Fali.","Rust / egui · No player, account or Fala telemetry.")).color(MUTED));
         });
@@ -599,8 +659,8 @@ impl eframe::App for Fala {
                     });
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
-                    ui.selectable_value(&mut self.lang,Lang::En,"EN");
-                    ui.selectable_value(&mut self.lang,Lang::Pl,"PL");
+                    if choice_button(ui,"EN",self.lang==Lang::En,true).clicked(){self.lang=Lang::En;}
+                    if choice_button(ui,"PL",self.lang==Lang::Pl,true).clicked(){self.lang=Lang::Pl;}
                     ui.separator();
                     ui.label(RichText::new(concat!("v",env!("CARGO_PKG_VERSION"))).color(MUTED).small());
                 });
@@ -688,11 +748,28 @@ fn main()->eframe::Result<()>{
 mod theme_tests{
     use super::*;
     #[test]
+    fn settings_actions_use_equal_dimensions(){
+        let ctx=egui::Context::default();
+        let _=ctx.run(egui::RawInput::default(),|ctx|{
+            egui::CentralPanel::default().show(ctx,|ui|{
+                ui.horizontal_wrapped(|ui|{
+                    let a=action_button(ui,"Zapisz akcent",true,true);
+                    let b=action_button(ui,"Domyślny fiolet",true,false);
+                    let c=action_button(ui,"Cofnij zmiany",false,false);
+                    assert_eq!(a.rect.size(),b.rect.size());
+                    assert_eq!(b.rect.size(),c.rect.size());
+                });
+            });
+        });
+    }
+    #[test]
     fn accents_and_buttons_have_readable_contrast(){
         for r in [0,32,128,255]{for g in [0,32,128,255]{for b in [0,32,128,255]{
-            let (accent,primary)=theme_colors([r,g,b]);
-            assert!(contrast(accent,SURFACE)>=4.5);
-            assert!(contrast(TEXT,primary)>=4.5);
+            let p=Palette::new([r,g,b]);
+            assert!(contrast(p.accent,SURFACE)>=4.5);
+            assert!(contrast(TEXT,p.primary)>=4.5);
+            assert!(contrast(TEXT,p.soft)>=4.5);
+            assert!(contrast(TEXT,p.hover)>=4.5);
         }}}
     }
 }

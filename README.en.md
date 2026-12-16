@@ -44,7 +44,7 @@ The steps below apply to the stable v0.2.0 release. The Rust preview does not re
 
 ## Project direction
 
-Fala remains a lightweight media downloader and converter, without a built-in player. The native interface is inspired by MOST and supports a custom accent color in Settings.
+Fala remains a lightweight media downloader and converter, without a built-in player. The native interface is inspired by MOST and supports a custom accent color in Settings, with a neutral dark background and consistent active-control styling.
 
 ## Main features
 

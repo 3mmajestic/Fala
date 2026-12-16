@@ -60,4 +60,6 @@ Przeprowadzono przegląd miejsc uruchamiania procesów, walidacji parametrów, z
 
 ## Kierunek projektu i personalizacja
 
-Fala pozostaje lekkim downloaderem i konwerterem, bez wbudowanego odtwarzacza. GUI jest inspirowane MOST, ale domyślnie zachowuje fiolet Fali. W zakładce Ustawienia można wybrać preset lub dowolny kolor RGB z podglądem na żywo, zapisać motyw, cofnąć niezapisane zmiany lub przywrócić fiolet. Kolory akcentu i przycisków są korygowane dla kontrastu. Motyw i język są zapisywane lokalnie w `.fala.json` razem z historią i folderem. Starszy plik ustawień działa bez migracji ręcznej.
+Fala pozostaje lekkim downloaderem i konwerterem, bez wbudowanego odtwarzacza. GUI jest inspirowane MOST, ale domyślnie zachowuje fiolet Fali. W zakładce Ustawienia można wybrać preset lub dowolny kolor RGB z podglądem na żywo, zapisać akcent, cofnąć niezapisane zmiany lub przywrócić fiolet. Kolory akcentu i przycisków są korygowane dla kontrastu. Kolor akcentu i język są zapisywane lokalnie w `.fala.json` razem z historią i folderem. Starszy plik ustawień działa bez migracji ręcznej.
+ 
+Ciemne tło pozostaje neutralne; wspólna paleta akcentu obejmuje nawigację, zaznaczenia, fokus, stany hover, przyciski, wskaźniki postępu oraz panele podglądu. Kolory komunikatów sukcesu i błędów pozostają niezależne. Ustawienia są podzielone na Wygląd, Zachowanie i O programie.

@@ -44,7 +44,7 @@ Poniższe kroki dotyczą stabilnej wersji v0.2.0. Wersja Rust nie wymaga WebView
 
 ## Kierunek rozwoju
 
-Fala pozostaje lekkim narzędziem do pobierania i konwersji multimediów, bez wbudowanego odtwarzacza. Natywny interfejs inspirowany MOST umożliwia wybór własnego koloru akcentu w ustawieniach.
+Fala pozostaje lekkim narzędziem do pobierania i konwersji multimediów, bez wbudowanego odtwarzacza. Natywny interfejs inspirowany MOST umożliwia wybór własnego koloru akcentu w ustawieniach, z neutralnym ciemnym tłem i spójną kolorystyką aktywnych elementów.
 
 ## Najważniejsze funkcje
 
