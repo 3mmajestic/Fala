@@ -1,38 +1,51 @@
 # Fala — migracja Rust (alpha)
 
-Pierwszy etap migracji istniejącej Fali. Projekt Python pozostaje bez zmian.
-Rust steruje samodzielnymi programami yt-dlp, FFmpeg i FFprobe; nie wymaga
-instalowania interpretera Python na Windows, jeżeli używany jest samodzielny
-yt-dlp.exe. Sam yt-dlp nadal jest projektem napisanym w Pythonie.
+Wersja robocza, nie zastępuje jeszcze stabilnego wydania. Python pozostaje
+w repozytorium jako punkt odniesienia do testów. Rust steruje samodzielnymi
+programami yt-dlp, FFmpeg i FFprobe; instalacja interpretera Python nie jest
+potrzebna na Windows, jeżeli używany jest samodzielny yt-dlp.exe.
+Sam yt-dlp nadal jest projektem napisanym w Pythonie.
 
-## Uruchomienie
+## Uruchomienie na Windows x64
 
-Zainstaluj Rust (rustup), umieść yt-dlp, ffmpeg i ffprobe w PATH lub obok
-wynikowego pliku wykonywalnego. Niektóre źródła mogą wymagać Deno.
+Zainstaluj Rust (rustup), Microsoft C++ Build Tools, WebView2 Runtime oraz
+umieść yt-dlp.exe, ffmpeg.exe i ffprobe.exe w PATH lub obok wynikowego EXE.
+Niektóre źródła mogą wymagać Deno.
 
-```sh
+```powershell
 cd rust
 cargo test
-cargo build --release
+cargo build --release --features gui --bin fala-desktop
+cargo run --features gui --bin fala-desktop
+```
+
+CLI (bez GUI i bez WebView2):
+
+```sh
 cargo run -- search "daft punk" --source youtube
 cargo run -- download "daft punk" -f mp3 -q 192 -o downloads
 cargo run -- convert sample.mp4 -f flac -o downloads
 ```
 
 Pobieraj tylko materiały, do których masz uprawnienia. Konwersja lokalna nie
-wysyła plików do sieci. Rust nie dodaje telemetrii.
+wysyła plików do sieci. Rust nie dodaje telemetrii. Nie uruchamiaj wersji
+Python i Rust równocześnie, gdy korzystają z tego samego pliku .fala.json.
 
 ## Status
 
-- Przeniesione: wyszukiwanie, listy wyników i playlist, profile formatów,
-  pobieranie, konwersja lokalna, rozpoznawanie narzędzi, podstawowe CLI.
+- Przeniesione w kodzie: wyszukiwanie i playlisty, profile formatów,
+  pobieranie, konwersja, wykrywanie narzędzi, podstawowe CLI, kolejka,
+  ponawianie nieudanych zadań, anulowanie, historia, logi, wybór folderu,
+  wybór lokalnych MP4. GUI wykorzystuje istniejący index.html oraz most
+  Tauri zamiast pywebview; polskie i angielskie tłumaczenia pozostają.
 - MP4: preferowany H.264 (AVC), z fallbackiem do innych kodeków.
   To ogranicza ryzyko niezgodności odtwarzacza, lecz nie gwarantuje naprawy
   zgłoszonej awarii; potrzebne są testy z odtwarzaczem Windows.
-- Do wykonania: GUI i integracja WebView2, kolejka z retry i postępem,
-  historia i migracja .fala.json, anulowanie z UI, test regresji pobierania,
-  pakowanie, podpisy i dokumentacja wydań, zgodność CLI 1:1.
-- Anulowanie procesu jest dostępne w bibliotece; CLI jeszcze nie podłącza
+- Brakuje liczbowego postępu pobierania na żywo (GUI używa na razie
+  postępu nieokreślonego), diagnostyki pośrednich etapów yt-dlp,
+  zgodności CLI 1:1, pełnego zatrzymywania procesów przy zamykaniu okna,
+  testów integracyjnych oraz pakowania i dokumentacji wydań.
+- Anulowanie w bibliotece i GUI jest dostępne; CLI jeszcze nie podłącza
   Ctrl+C. Na systemach innych niż Windows nie zatrzymuje całego drzewa.
 - Lokalna publikacja przez hard link wymaga systemu plików z obsługą
   dowiązań twardych; obsługa FAT/exFAT wymaga osobnego rozwiązania.

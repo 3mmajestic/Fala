@@ -3,6 +3,11 @@ name = "fala"
 version = "0.3.0-alpha.1"
 edition = "2021"
 publish = false
+default-run = "fala"
+
+[features]
+default = []
+gui = ["dep:tauri", "dep:tauri-build", "dep:rfd"]
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
@@ -10,6 +15,17 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
 regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+tauri = { version = "2", optional = true }
+rfd = { version = "0.15", optional = true }
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true }
+
+[[bin]]
+name = "fala-desktop"
+path = "src/bin/fala-desktop.rs"
+required-features = ["gui"]
 
 [profile.release]
 lto = "thin"
