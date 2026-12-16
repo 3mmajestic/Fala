@@ -1,5 +1,102 @@
 use fala::media::{self, Profile};
-use std::{io::{Read,Write},net::TcpListener,process::{Command,Stdio},sync::{Arc,atomic::{AtomicBool,Ordering}},thread,time::Duration};
+use std::{io::{Read,Write},net::{TcpListener,TcpStream,Shutdown},process::{Command,Stdio},sync::{Arc,atomic::{AtomicBool,Ordering}},thread,time::Duration};
+
+// Serve a complete HTTP response and close the write side gracefully.
+// Windows can reset connections when a socket is dropped with unread data.
+fn serve_media(mut stream:TcpStream,bytes:&[u8])->std::io::Result<()>{
+    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(5)))?;
+    let mut request=Vec::new();
+    let mut buf=[0u8;2048];
+    while !request.windows(4).any(|w|w==b"\r\n\r\n"){
+        let n=stream.read(&mut buf)?;
+        if n==0{return Ok(());}
+        request.extend_from_slice(&buf[..n]);
+        if request.len()>32768{return Err(std::io::Error::new(std::io::ErrorKind::InvalidData,"HTTP headers too large"));}
+    }
+    let headers=String::from_utf8_lossy(&request);
+    let mut lines=headers.lines();
+    let method=lines.next().unwrap_or("").split_whitespace().next().unwrap_or("");
+    let range=lines.filter_map(|line|line.split_once(':'))
+        .find(|(name,_)|name.eq_ignore_ascii_case("range"))
+        .map(|(_,value)|value.trim());
+    let mut start=0;
+    let mut end=bytes.len().saturating_sub(1);
+    let mut status="200 OK";
+    let mut extra=String::new();
+    let mut valid=!bytes.is_empty();
+    if let Some(range)=range{
+        valid=false;
+        if let Some((first,last))=range.strip_prefix("bytes=").and_then(|v|v.split_once('-')){
+            if first.is_empty(){
+                if let Ok(n)=last.parse::<usize>(){
+                    if n>0&&!bytes.is_empty(){start=bytes.len().saturating_sub(n);valid=true;}
+                }
+            }else if let Ok(n)=first.parse::<usize>(){
+                start=n;
+                if last.is_empty(){valid=start<bytes.len();}
+                else if let Ok(n)=last.parse::<usize>(){end=n.min(end);valid=start<=end&&start<bytes.len();}
+            }
+        }
+        if valid{
+            status="206 Partial Content";
+            extra=format!("Content-Range: bytes {start}-{end}/{}\r\n",bytes.len());
+        }else{
+            status="416 Range Not Satisfiable";
+            extra=format!("Content-Range: bytes */{}\r\n",bytes.len());
+        }
+    }
+    let body=if valid{&bytes[start..=end]}else{&[]};
+    let header=format!("HTTP/1.1 {status}\r\nContent-Type: video/mp4\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\n{extra}Connection: close\r\n\r\n",body.len());
+    stream.write_all(header.as_bytes())?;
+    if method!="HEAD"{stream.write_all(body)?;}
+    stream.flush()?;
+    stream.shutdown(Shutdown::Write)?;
+    // Drain any remaining client data, with a bounded wait, before dropping.
+    stream.set_read_timeout(Some(Duration::from_millis(500)))?;
+    let deadline=std::time::Instant::now()+Duration::from_secs(1);
+    while std::time::Instant::now()<deadline{
+        match stream.read(&mut buf){
+            Ok(0)=>break,
+            Ok(_)=>{},
+            Err(e) if matches!(e.kind(),std::io::ErrorKind::WouldBlock|std::io::ErrorKind::TimedOut|std::io::ErrorKind::ConnectionReset|std::io::ErrorKind::ConnectionAborted)=>break,
+            Err(e)=>return Err(e),
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn http_fixture_supports_head_and_byte_ranges(){
+    let listener=TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr=listener.local_addr().unwrap();
+    let worker=thread::spawn(move||{
+        for _ in 0..3{
+            let (stream,_)=listener.accept().unwrap();
+            serve_media(stream,b"abcdef").unwrap();
+        }
+    });
+    let request=|header:&str|{
+        let mut client=TcpStream::connect(addr).unwrap();
+        client.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        client.write_all(header.as_bytes()).unwrap();
+        client.shutdown(Shutdown::Write).unwrap();
+        let mut response=String::new();
+        client.read_to_string(&mut response).unwrap();
+        response
+    };
+    let head=request("HEAD /sample.mp4 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    assert!(head.starts_with("HTTP/1.1 200 OK"));
+    assert!(head.contains("Content-Length: 6\r\n"));
+    assert!(head.ends_with("\r\n\r\n"));
+    let partial=request("GET /sample.mp4 HTTP/1.1\r\nHost: localhost\r\nRange: bytes=2-4\r\n\r\n");
+    assert!(partial.starts_with("HTTP/1.1 206 Partial Content"));
+    assert!(partial.contains("Content-Range: bytes 2-4/6\r\n"));
+    assert!(partial.ends_with("\r\n\r\ncde"));
+    let full=request("GET /sample.mp4 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    assert!(full.ends_with("\r\n\r\nabcdef"));
+    worker.join().unwrap();
+}
 
 #[test]
 fn http_video_survives_audio_export_and_reports_progress(){
@@ -22,17 +119,8 @@ fn http_video_survives_audio_export_and_reports_progress(){
     let worker=thread::spawn(move||{
         while !flag.load(Ordering::Acquire){
             match listener.accept(){
-                Ok((mut stream,_))=>{
-                    let _=stream.set_read_timeout(Some(Duration::from_secs(2)));
-                    let _=stream.set_write_timeout(Some(Duration::from_secs(2)));
-                    let mut request=Vec::new();let mut b=[0u8;1024];
-                    while request.len()<16384&&!request.windows(4).any(|x|x==b"\r\n\r\n"){
-                        match stream.read(&mut b){Ok(0)|Err(_)=>break,Ok(n)=>request.extend_from_slice(&b[..n])}
-                    }
-                    let head=request.starts_with(b"HEAD ");
-                    let header=format!("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",bytes.len());
-                    let _=stream.write_all(header.as_bytes());
-                    if !head{let _=stream.write_all(&bytes);}
+                Ok((stream,_))=>{
+                    if let Err(e)=serve_media(stream,&bytes){eprintln!("HTTP fixture: {e}");}
                 }
                 Err(e) if e.kind()==std::io::ErrorKind::WouldBlock=>thread::sleep(Duration::from_millis(10)),
                 Err(_)=>break,
@@ -47,7 +135,7 @@ fn http_video_survives_audio_export_and_reports_progress(){
         let mut observed=false;
         let video=media::download_observed(&url,&output,&p,&cancel,|status,pct|{if status=="downloading"&&pct.is_some(){observed=true;}}).unwrap();
         p.codec="mp3".into();
-        let audio=media::download(&url,&output,&p,&cancel).unwrap();
+        let audio=media::download(&url,&output,&p,&cancel).expect("MP3 download from local fixture");
         assert_eq!(video.len(),1);assert_eq!(audio.len(),1);
         assert!(observed,"expected download progress");
         assert_eq!(std::fs::read(&video[0]).unwrap(),original);

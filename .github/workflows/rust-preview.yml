@@ -77,6 +77,8 @@ jobs:
       - run: cargo +stable test --locked --manifest-path rust/Cargo.toml
         env:
           FALA_REQUIRE_MEDIA_TESTS: '1'
+          NO_PROXY: '127.0.0.1,localhost'
+          no_proxy: '127.0.0.1,localhost'
   windows:
     needs: resolve
     runs-on: windows-latest
@@ -113,6 +115,8 @@ jobs:
       - run: cargo +stable test --locked --manifest-path rust/Cargo.toml --features gui
         env:
           FALA_REQUIRE_MEDIA_TESTS: '1'
+          NO_PROXY: '127.0.0.1,localhost'
+          no_proxy: '127.0.0.1,localhost'
       - name: Build Windows preview with project script
         shell: cmd
         run: Build_EXE.bat
