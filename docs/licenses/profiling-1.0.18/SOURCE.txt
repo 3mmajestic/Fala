@@ -1,0 +1,5 @@
+Source repository: https://github.com/aclysma/profiling
+Exact upstream revision: 8271551172eb6fa4cba47369aedd93790c623df9
+https://github.com/aclysma/profiling/blob/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE
+https://github.com/aclysma/profiling/blob/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT
+Revision identified in Cargo package VCS metadata during RC1 license review.

@@ -3,10 +3,7 @@ setlocal
 cd /d "%~dp0"
 where cargo >nul 2>nul
 if errorlevel 1 goto failed
-if not exist "rust\Cargo.lock" (
-  cargo generate-lockfile --manifest-path rust\Cargo.toml
-  if errorlevel 1 goto failed
-)
+if not exist "rust\Cargo.lock" goto failed
 if not defined FALA_NOTICE_BUNDLE (
   where pwsh >nul 2>nul
   if errorlevel 1 (

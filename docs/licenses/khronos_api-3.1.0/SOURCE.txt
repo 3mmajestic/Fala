@@ -1,0 +1,4 @@
+Source repository: https://github.com/rust-windowing/gl-rs
+Exact upstream revision: f150967b1c44ae888e6676f93f639ebc82771bdc
+https://github.com/rust-windowing/gl-rs/blob/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE
+Revision identified in Cargo package VCS metadata during RC1 license review.

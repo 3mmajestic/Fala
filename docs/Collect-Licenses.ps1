@@ -60,19 +60,18 @@ foreach ($pkg in $packages) {
             $found+=$relative
         }
     }
-    # Four crates in the reviewed Windows graph omit license texts.
-    # Recover only known text files, at the exact VCS revision recorded by
-    # Cargo in the downloaded package. Never execute upstream files.
+    # Exact upstream license files recovered and reviewed during RC1.
+    # Keep them in source control so a release does not rely on a remote
+    # license download. Match the clean Cargo-recorded Git revision.
     $knownUpstream=@{
-        'clipboard-win@5.5.0'=@{repo='DoumanAsh/clipboard-win';files=@('LICENSE')}
-        'gl_generator@0.14.0'=@{repo='rust-windowing/gl-rs';files=@('LICENSE')}
-        'khronos_api@3.1.0'=@{repo='rust-windowing/gl-rs';files=@('LICENSE')}
-        'profiling@1.0.18'=@{repo='aclysma/profiling';files=@('LICENSE-APACHE','LICENSE-MIT')}
+        'clipboard-win@5.5.0'='a71229f8eab05000491982a0e6b4b3e66b3e0c6c'
+        'gl_generator@0.14.0'='ea503e8d5fb6d73c6030e6191ce738cd3bf3433e'
+        'khronos_api@3.1.0'='f150967b1c44ae888e6676f93f639ebc82771bdc'
+        'profiling@1.0.18'='8271551172eb6fa4cba47369aedd93790c623df9'
     }
     $key="$($pkg.name)@$($pkg.version)"
     $upstreamIncomplete=$false
-    if ($knownUpstream.ContainsKey($key) -and $found.Count -eq 0) {
-        $info=$knownUpstream[$key]
+    if ($knownUpstream.ContainsKey($key)) {
         $vcsPath=Join-Path $root '.cargo_vcs_info.json'
         $sha=$null
         if (Test-Path -LiteralPath $vcsPath -PathType Leaf) {
@@ -80,34 +79,30 @@ foreach ($pkg in $packages) {
             $sha=$vcs.git.sha1
             if ($vcs.git.dirty) { $sha=$null }
         }
-        if ($sha -match '^[a-fA-F0-9]{40}$') {
-            $sources=@()
-            foreach ($name in $info.files) {
-                try {
-                    $url="https://raw.githubusercontent.com/$($info.repo)/$sha/$name"
-                    $relative=Join-Path 'upstream' $name
+        if ($sha -eq $knownUpstream[$key]) {
+            $supplement=Join-Path $PSScriptRoot ("licenses/{0}-{1}" -f $pkg.name,$pkg.version)
+            $files=@(Get-ChildItem -LiteralPath $supplement -File)
+            if ($files.Count -lt 2) { throw "Missing vendored notices for $key" }
+            foreach ($file in $files) {
+                $relative=Join-Path 'upstream' $file.Name
+                $target=Join-Path $packageDir $relative
+                New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+                Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+                $found+=$relative
+            }
+            if ($key -eq 'khronos_api@3.1.0') {
+                $angle=Join-Path $PSScriptRoot 'licenses/angle-registry'
+                foreach ($name in @('LICENSE','SOURCE.txt')) {
+                    $relative=Join-Path 'upstream/angle' $name
                     $target=Join-Path $packageDir $relative
                     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
-                    Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 20 -OutFile $target
-                    $text=Get-Content -LiteralPath $target -Raw -Encoding utf8
-                    if ($text.Length -lt 200 -or $text.Length -gt 100000 -or $text -notmatch '(?i)(license|licence|permission)') {
-                        throw 'Unexpected license file contents'
-                    }
+                    Copy-Item -LiteralPath (Join-Path $angle $name) -Destination $target -Force
                     $found+=$relative
-                    $sources+=("$url SHA256="+(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash)
-                } catch {
-                    $upstreamIncomplete=$true
-                    Write-Warning "Unable to verify upstream license for ${key}: $($_.Exception.Message)"
                 }
-            }
-            if ($sources.Count -gt 0) {
-                $relative=Join-Path 'upstream' 'SOURCE.txt'
-                $sources | Set-Content -LiteralPath (Join-Path $packageDir $relative) -Encoding utf8
-                $found+=$relative
             }
         } else {
             $upstreamIncomplete=$true
-            Write-Warning "No clean Cargo VCS revision for $key; manual license review required."
+            Write-Warning "Cargo VCS revision differs from reviewed notices for $key."
         }
     }
     # The Khronos registry can include its own copyright/license statements

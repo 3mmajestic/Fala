@@ -8,7 +8,7 @@ if /i "%~1"=="build" (
   call "%~dp0Build_EXE.bat"
   exit /b
 )
-cargo run --manifest-path rust\Cargo.toml --features gui --bin fala-desktop
+cargo run --locked --manifest-path rust\Cargo.toml --features gui --bin fala-desktop
 if errorlevel 1 goto failed
 exit /b 0
 :failed
