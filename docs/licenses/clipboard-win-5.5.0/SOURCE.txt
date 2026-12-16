@@ -1,0 +1,4 @@
+Source repository: https://github.com/DoumanAsh/clipboard-win
+Exact upstream revision: a71229f8eab05000491982a0e6b4b3e66b3e0c6c
+https://github.com/DoumanAsh/clipboard-win/blob/a71229f8eab05000491982a0e6b4b3e66b3e0c6c/LICENSE
+Revision identified in Cargo package VCS metadata during RC1 license review.

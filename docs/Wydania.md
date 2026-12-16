@@ -1,28 +1,30 @@
 # Wydania Fali na Windows
 
-## Pobieranie i sprawdzanie paczki
+## Fala v0.3.0 (Rust)
 
-W sekcji [Releases](https://github.com/3mmajestic/Fala/releases) wybierz wersję i pobierz `Fala-Windows-x64.zip` oraz `SHA256SUMS.txt` z tego samego wydania. W PowerShellu w folderze z pobranymi plikami uruchom poniższe polecenia.
+W [Releases](https://github.com/3mmajestic/Fala/releases) wybierz opublikowane wydanie. Fala v0.3.0 jest dystrybuowana jako pojedynczy `Fala.exe` (Windows x64) i opcjonalny `SHA256SUMS.txt`. Nie trzeba rozpakowywać dodatkowych folderów licencyjnych. Pobierz osobno yt-dlp, FFmpeg i FFprobe z oficjalnych źródeł według [instrukcji](Start.txt).
+
+W PowerShellu, w folderze z pobranymi plikami:
 
 ```powershell
 $expected = ((Get-Content .\SHA256SUMS.txt -First 1) -split '\s+')[0]
-$actual = (Get-FileHash .\Fala-Windows-x64.zip -Algorithm SHA256).Hash
-if ($actual -ne $expected) { throw 'Suma SHA-256 jest inna. Pobierz paczkę ponownie.' }
+$actual = (Get-FileHash .\Fala.exe -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw 'Suma SHA-256 jest inna. Pobierz plik ponownie.' }
 'Suma SHA-256 jest zgodna.'
 ```
 
-Po rozpakowaniu otwórz `Start.txt`. Aplikacja korzysta z osobnej instalacji FFmpeg i FFprobe.
+Licencje i autorzy: Ustawienia → O programie → Licencje i autorzy. Suma SHA-256 sprawdza integralność, nie zastępuje podpisu cyfrowego. EXE nie ma podpisu Authenticode.
 
-## Budowanie wersji testowej
+## Kompilacja ze źródeł
 
-W [Fala Windows](https://github.com/3mmajestic/Fala/actions/workflows/windows.yml) wybierz **Run workflow**, gałąź **main** i pozostaw pole wersji puste. Po zakończeniu pobierz artefakt **Fala-Windows** i rozpakuj go. W środku znajdziesz ZIP aplikacji oraz sumę kontrolną.
+`Build_EXE.bat` tworzy `dist/Fala.exe` na podstawie przypiętego Cargo.lock i osadza teksty licencji. Workflow [Fala Rust build and release](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml) udostępnia artefakt **Fala-Rust-preview-Windows-x64** (EXE i suma), **Fala-License-review** (materiały kontrolne) oraz raport RustSec.
 
-Automat sprawdza zachowanie MP4 po eksporcie MP3, ponawianie nieudanych zadań, zgodność ikon w EXE z `assets/Fala.ico` i start programu z argumentem `--help`. Na komputerze z Windows warto też otworzyć okno, zmienić język i sprawdzić konwersję własnego filmu.
+## Publikacja
 
-## Przygotowanie kolejnego wydania
+Po pozytywnym CI dla v0.3.0 na main uruchom ręcznie workflow z parametrem `v0.3.0` na main, aby przygotować szkic wydania. Dla kolejnych wersji użyj parametru zgodnego z Cargo.toml. Stabilne szkice są dopuszczalne tylko z main; prerelease także z migration/rust. Istniejące wydania i tagi nie są nadpisywane.
 
-1. Wybierz nowy numer, np. `v0.2.1`. Zapisz opis zmian w `docs/releases/v0.2.1.md` i wyślij zmiany na `main`.
-2. Uruchom **Fala Windows** na `main` z tym numerem w polu wersji. Możesz też wysłać tag Git w formacie `vX.Y.Z`, co uruchomi budowanie z oznaczonego commitu. Wybierz jedną metodę dla danej wersji.
-3. Po testach i kompilacji GitHub Actions sprawdza sumę SHA-256 oraz zawartość ZIP-a i tworzy szkic wydania z plikami.
-4. Porównaj wersje zainstalowanych pakietów z [wykazem komponentów](../THIRD_PARTY_NOTICES.md). Przy zmianie ikony zaktualizuj również `assets/Fala.png` w nagłówkach obu README. Sprawdź odnośniki do wersji, pliku ZIP i sumy kontrolnej.
-5. W **Releases** otwórz szkic, sprawdź wersję, opis i oba załączniki. Użyj **Publish release**, aby udostępnić wydanie osobom z dostępem do repozytorium.
+Przed kliknięciem Publish release sprawdź [checklistę](Release-checklist.md), wersję EXE, licencje, SHA-256 i krótki test uruchomienia/pobrania na Windows. Szkic nie jest publicznym wydaniem.
+
+## Starsze wersje
+
+v0.2.0 i wcześniejsze wydania pozostają w historii. Starszy ZIP ma własną sumę SHA-256 dotyczącą ZIP, a nie Fala.exe. Postępuj według instrukcji z danego wydania.

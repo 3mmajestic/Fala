@@ -6,21 +6,18 @@
 
 <div align="center">
 
-![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) [![Wersja](https://img.shields.io/badge/Wersja-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) [![Rozwój](https://img.shields.io/badge/Rozw%C3%B3j-Migracja%20do%20Rust-DEA584?logo=rust)](https://github.com/3mmajestic/Fala/pull/1)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust) ![egui](https://img.shields.io/badge/GUI-egui%20%2F%20eframe-8250DF) ![Kod](https://img.shields.io/badge/Kod-v0.3.0-8250DF) [![MIT](https://img.shields.io/badge/Licencja-MIT-2ea44f)](LICENSE)
 
 **Pobierz film, zapisz muzykę lub wyodrębnij dźwięk z własnego MP4.**
 
 Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 
-**[Pobierz Falę v0.2.0 na Windows](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/Fala-Windows-x64.zip)**  ·  [Co nowego](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)  ·  [SHA-256](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/SHA256SUMS.txt)
+**[Pobierz Falę — wydania Windows](https://github.com/3mmajestic/Fala/releases)** · [Instrukcja i SHA-256](docs/Wydania.md)
 
 </div>
 
 > [!NOTE]
-> **Fala jest obecnie przepisywana z Pythona na Rust.** Prace nad projektem zostały wznowione. Nowa wersja wykorzystuje Rust i Tauri, a jej rozwój można śledzić w [gałęzi `migration/rust`](https://github.com/3mmajestic/Fala/tree/migration/rust) oraz w [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Wersja v0.2.0 pozostaje dostępna do pobrania do czasu wydania nowej, stabilnej wersji.
-
-> [!CAUTION]
-> **Występuje błąd z którym developer zapoznał się.** Po pobraniu pliku .mp4 film nie wyświetla się i odtwarzacz się crashuje. Problem jest uwzględniony w pracach nad wersją Rust; skuteczność poprawki wymaga jeszcze testów odtwarzania.
+> **Migracja z Pythona do Rust została ukończona.** Kod v0.3.0 korzysta z natywnego egui i licencji MIT. Aktualnie opublikowane pliki znajdziesz w [Releases](https://github.com/3mmajestic/Fala/releases); jeśli v0.3.0 jeszcze tam nie ma, trwa zatwierdzanie wydania. Poprzednie wydanie v0.2.0 pozostaje w historii.
 
 <div align="center">
 
@@ -30,13 +27,22 @@ Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 
 ![Fala z przykładowymi wynikami wyszukiwania i dwoma filmami wybranymi do pobrania w MP4 do 1080p](docs/fala.png)
 
+*Zrzut ekranu historycznej wersji v0.2.0.*
+
 Wklej link, wyszukaj nagranie w YouTube lub SoundCloud albo wybierz plik z dysku. Możesz zaznaczyć tylko kilka pozycji z playlisty i zapisać ten sam materiał jako film MP4 oraz osobny plik audio. **Konwersja własnych plików MP4 działa lokalnie.**
 
 ## Pierwsze uruchomienie
 
-1. Pobierz [Fala v0.2.0](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) i wypakuj cały ZIP.
-2. Przygotuj [FFmpeg i FFprobe](https://ffmpeg.org/download.html#build-windows) — umieść oba pliki EXE obok Fala.exe lub w PATH.
-3. Uruchom Fala.exe, wybierz język i folder zapisu. W razie potrzeby zainstaluj [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+Poniższe kroki dotyczą Fali v0.3.0 (Rust). Nie wymaga Pythona ani WebView2.
+
+1. Pobierz `Fala.exe` z wydania v0.3.0, gdy jest już dostępne w [Releases](https://github.com/3mmajestic/Fala/releases). Opcjonalnie sprawdź SHA-256.
+2. Pobierz samodzielny [yt-dlp.exe](https://github.com/yt-dlp/yt-dlp/releases) oraz [FFmpeg i FFprobe](https://ffmpeg.org/download.html#build-windows) z oficjalnych źródeł. Umieść je obok Fala.exe albo w PATH. Niektóre źródła wymagają również [Deno](https://deno.com/).
+3. Uruchom Fala.exe i wybierz język oraz folder zapisu. Licencje komponentów są dostępne offline w Ustawienia → O programie → Licencje i autorzy.
+
+
+## Kierunek rozwoju
+
+Fala pozostaje lekkim narzędziem do pobierania i konwersji multimediów, bez wbudowanego odtwarzacza. Natywny interfejs inspirowany MOST umożliwia wybór własnego koloru akcentu w ustawieniach, z neutralnym ciemnym tłem i spójną kolorystyką aktywnych elementów.
 
 ## Najważniejsze funkcje
 
@@ -65,7 +71,7 @@ Wyższy bitrate ani konwersja bezstratna nie przywracają utraconej jakości.
 - Podczas pobierania i konwersji mogą powstawać pliki tymczasowe oraz pamięć podręczna komponentów.
 - Konwersja własnych MP4 odbywa się lokalnie, bez przesyłania ich do zewnętrznego serwisu.
 
-Wyszukiwanie i pobieranie wymagają internetu: yt-dlp kontaktuje się z serwisami źródłowymi, które otrzymują zapytania lub adresy zasobów i widzą adres IP. Obowiązują zasady [Google](https://policies.google.com/privacy?hl=pl), [SoundCloud](https://help.soundcloud.com/hc/en-us/articles/115003570428-Privacy-on-SoundCloud) oraz diagnostyki [Microsoft WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy).
+Wyszukiwanie i pobieranie wymagają internetu: yt-dlp kontaktuje się z serwisami źródłowymi, które otrzymują zapytania lub adresy zasobów i widzą adres IP. Obowiązują zasady [Google](https://policies.google.com/privacy?hl=pl), [SoundCloud](https://help.soundcloud.com/hc/en-us/articles/115003570428-Privacy-on-SoundCloud) oraz, w starszej wersji v0.2.0, diagnostyki [Microsoft WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy).
 
 Przed udostępnieniem logów lub komunikatów terminala usuń prywatne ścieżki, tytuły i poufne adresy URL.
 
@@ -77,7 +83,7 @@ Pobieraj wyłącznie materiały, do których masz odpowiednie uprawnienia. Przes
 
 [Komponenty zewnętrzne](THIRD_PARTY_NOTICES.md)
 
-Copyright © 2026 3mmajestic (własny kod i materiały). Publiczny wgląd nie oznacza ogólnej zgody na redystrybucję.
+Copyright © 2026 3mmajestic. Kod Fali jest udostępniany na warunkach licencji [MIT](LICENSE); komponenty zewnętrzne zachowują własne licencje.
 
 [Prywatność](PRIVACY.md) · [Bezpieczeństwo](SECURITY.md)
 
@@ -89,7 +95,9 @@ Copyright © 2026 3mmajestic (własny kod i materiały). Publiczny wgląd nie oz
 
 ## Dla programistów
 
-Python 3.12, yt-dlp, FFmpeg i pywebview. Uruchom `Start.bat` ze źródeł lub `Build_EXE.bat`, aby zbudować EXE. Testy: `python -m unittest discover -s tests -v` w środowisku projektu.
+Kod Fali v0.3.0 wykorzystuje Rust + egui. Zainstaluj Rust (rustup), Microsoft C++ Build Tools oraz osobne narzędzia `yt-dlp.exe`, `ffmpeg.exe` i `ffprobe.exe` (w PATH lub w katalogu projektu). Uruchom `Start.bat` ze źródeł lub `Build_EXE.bat`, aby zbudować EXE w `dist/`. Testy: `cargo test --locked --manifest-path rust/Cargo.toml`.
+
+[Szczegóły migracji i CLI](rust/README.md) · [Kompilacje testowe Rust](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml)
 
 [Instrukcja wydań i weryfikacji SHA-256](docs/Wydania.md)
 
@@ -106,3 +114,11 @@ Dziękuję za zainteresowanie!
 MOST to rozwijana aplikacja do szyfrowanego przesyłania plików w sieci lokalnej.
 
 **[Odwiedź stronę MOST](https://3mmajestic.github.io/MOST-Website/)** · [Wypróbuj interaktywne demo](https://3mmajestic.github.io/MOST-Website/demo/)
+
+## Licencja
+
+Kod Fali udostępniany jest na licencji [MIT](LICENSE). Komponenty zewnętrzne mają własne licencje, dostępne w ustawieniach wersji Rust (O programie → Licencje i autorzy). Wydanie Rust dostarcza Fala.exe z sumą SHA-256; yt-dlp, FFmpeg i FFprobe należy zainstalować osobno.
+
+## Weryfikacja wydania
+
+38/38 zgłoszonych testów ręcznych na kompilacjach Rust zakończyło się pomyślnie. RC1 przeszedł CI; zależności są przypięte w Cargo.lock. Szczegóły: [informacje o v0.3.0](docs/releases/v0.3.0.md) i [checklista](docs/Release-checklist.md).

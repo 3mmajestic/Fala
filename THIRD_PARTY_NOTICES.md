@@ -1,53 +1,45 @@
-# Fala v0.2.0 · Komponenty zewnętrzne / Third-party notices
+# Fala Rust · Komponenty zewnętrzne / Third-party notices
 
-[Polski](README.md) · [English](README.en.md) · [Windows x64](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) · [GitHub Actions](https://github.com/3mmajestic/Fala/actions/runs/49590264500)
+Dokument roboczy dla wersji Rust. / Working index for the Rust preview.
 
-## Polski
+Wykaz składników starego wydania: [Fala v0.2.0](docs/releases/v0.2.0-notices.md).
 
-Poniższe wersje pochodzą z kompilacji dla Windows x64. Własna instalacja z [requirements.txt](requirements.txt) może pobrać inne wersje. Nazwy i znaki należą do ich właścicieli.
+## Bezpośrednie zależności / Direct dependencies
 
-Każdy komponent ma własne warunki licencji. Wykaz pomaga odnaleźć teksty licencji i źródła. Przed przekazaniem programu dalej sprawdź skład konkretnej paczki, w tym zależności pośrednie. Uwzględnij wymagane informacje o autorach, pełne licencje i obowiązki udostępnienia odpowiedniego kodu źródłowego, zwłaszcza w związku z Mutagen (GPL). Ten wykaz nie nadaje licencji na kod Fali ani na pobierane materiały.
+Źródłem listy jest [Cargo.toml](rust/Cargo.toml). Dokładne wersje i zależności przechodnie należy ustalić dla konkretnej kompilacji. / See Cargo.toml; exact versions and transitive dependencies must be identified for each build.
 
-## English
-
-The versions below come from the Windows x64 build. Installing from [requirements.txt](requirements.txt) may resolve different versions. Names and trademarks belong to their respective owners.
-
-Each component has its own license. This index points to license texts and source projects. Before redistributing a build, check its actual contents, including transitive dependencies. Account for required copyright notices, full license texts and any corresponding source obligations, particularly for Mutagen (GPL). This index grants no license to Fala’s own code or to downloaded media.
-
-## Aplikacja i narzędzia / Application and build tools
-
-| Komponent / Component | Zastosowanie / Purpose | Licencje / Licenses |
+| Komponent / Component | Zastosowanie / Purpose | Źródło i warunki / Source and terms |
 | --- | --- | --- |
-| [CPython 3.12.10](https://github.com/python/cpython/tree/v3.12.10) | Środowisko Pythona / Python runtime | [PSF i pozostałe licencje / PSF and other licenses](https://docs.python.org/3.12/license.html) |
-| [yt-dlp 2026.12.12](https://github.com/yt-dlp/yt-dlp) | Wyszukiwanie i pobieranie / Search and downloads | [Unlicense · PyPI](https://github.com/yt-dlp/yt-dlp#licensing) |
-| [yt-dlp-ejs 0.9.0](https://github.com/yt-dlp/ejs) | Obsługa JavaScript / JavaScript support | [Unlicense, MIT, ISC](https://github.com/yt-dlp/yt-dlp#dependencies) |
-| [Mutagen 1.48.1](https://github.com/quodlibet/mutagen) | Metadane audio / Audio metadata | [GPL-2.0-or-later](https://pypi.org/project/mutagen/) · [GPL v2](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html) |
-| [pywebview 6.2.1](https://github.com/r0x0r/pywebview) | Okno aplikacji / Desktop window | [BSD 3-Clause](https://github.com/r0x0r/pywebview/blob/master/LICENSE) · Copyright (c) 2014–2017, Roman Sirokov |
-| [PyInstaller 6.22.3](https://github.com/pyinstaller/pyinstaller) | Tworzenie EXE / Executable packaging | [GPL z wyjątkiem i Apache 2.0 / GPL with exception and Apache 2.0](https://pyinstaller.org/en/stable/license.html) |
+| egui / eframe | Natywny GUI / Native GUI | [egui](https://github.com/emilk/egui) |
+| rfd | Dialogi plików / File dialogs | [rfd](https://crates.io/crates/rfd) |
+| clap | CLI | [clap](https://crates.io/crates/clap) |
+| serde, serde_json | JSON | [serde](https://crates.io/crates/serde), [serde_json](https://crates.io/crates/serde_json) |
+| tempfile | Pliki tymczasowe / Temporary files | [tempfile](https://crates.io/crates/tempfile) |
+| regex | Wyrażenia regularne / Regular expressions | [regex](https://crates.io/crates/regex) |
+| chrono | Czas / Time | [chrono](https://crates.io/crates/chrono) |
+| ctrlc | Anulowanie CLI / CLI cancellation | [ctrlc](https://crates.io/crates/ctrlc) |
+| windows-sys | Windows Job Objects | [windows-sys](https://crates.io/crates/windows-sys) |
+| libc | Grupy procesów Unix / Unix process groups | [libc](https://crates.io/crates/libc) |
+| winresource | Zasoby EXE / Executable resources | [winresource](https://crates.io/crates/winresource) |
 
-<details>
-<summary>Pozostałe pakiety zainstalowane podczas kompilacji / Other packages installed during the build</summary>
+## Narzędzia zewnętrzne / External tools
 
-Wykaz instalacji na maszynie budującej. Część pakietów służy wyłącznie do budowania i testów.
-
-This is an inventory of packages installed on the build runner. Some are used only for building and testing.
-
-**Zależności aplikacji / Application dependencies**
-
-[bottle 0.13.5](https://pypi.org/project/bottle/0.13.5/) · [brotli 1.2.1](https://pypi.org/project/brotli/1.2.1/) · [certifi 2026.11.20](https://pypi.org/project/certifi/2026.11.20/) · [cffi 2.1.1](https://pypi.org/project/cffi/2.1.1/) · [charset_normalizer 3.5.3](https://pypi.org/project/charset_normalizer/3.5.3/) · [clr_loader 0.3.1](https://pypi.org/project/clr_loader/0.3.1/) · [idna 3.22](https://pypi.org/project/idna/3.22/) · [proxy_tools 0.1.0](https://pypi.org/project/proxy_tools/0.1.0/) · [pycparser 3.12](https://pypi.org/project/pycparser/3.12/) · [pycryptodomex 3.24.2](https://pypi.org/project/pycryptodomex/3.24.2/) · [pythonnet 3.2.1](https://pypi.org/project/pythonnet/3.2.1/) · [requests 2.34.2](https://pypi.org/project/requests/2.34.2/) · [typing_extensions 4.16.0](https://pypi.org/project/typing_extensions/4.16.0/) · [urllib3 2.8.1](https://pypi.org/project/urllib3/2.8.1/) · [websockets 17.4](https://pypi.org/project/websockets/17.4/) · [yt-dlp-ejs 0.9.0](https://pypi.org/project/yt-dlp-ejs/0.9.0/)
-
-**Budowanie i testy / Build and tests**
-
-[altgraph 0.17.5](https://pypi.org/project/altgraph/0.17.5/) · [packaging 26.4](https://pypi.org/project/packaging/26.4/) · [pefile 2024.8.26](https://pypi.org/project/pefile/2024.8.26/) · [pyinstaller-hooks-contrib 2026.11](https://pypi.org/project/pyinstaller-hooks-contrib/2026.11/) · [pywin32-ctypes 0.2.3](https://pypi.org/project/pywin32-ctypes/0.2.3/) · [setuptools 84.2.1](https://pypi.org/project/setuptools/84.2.1/)
-
-</details>
-
-## Instalowane osobno / Installed separately
-
-Paczka `Fala-Windows-x64.zip` zawiera `Fala.exe` i `Start.txt`. Poniższe narzędzia mają odrębne warunki korzystania.
-
-The Windows ZIP contains `Fala.exe` and `Start.txt`. The following tools are supplied separately under their own terms.
-
-- [FFmpeg i FFprobe / FFmpeg and FFprobe](https://ffmpeg.org/legal.html) — konwersja i analiza plików / media conversion and inspection. Licencja zależy od kompilacji / license depends on the build.
-- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) — wyświetlanie interfejsu / interface rendering.
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp#licensing) — wyszukiwanie i pobieranie / search and downloads.
+- [FFmpeg i FFprobe](https://ffmpeg.org/legal.html) — konwersja i analiza / conversion and inspection.
 - [Deno](https://github.com/denoland/deno/blob/main/LICENSE.md) — opcjonalna obsługa JavaScript / optional JavaScript runtime.
+
+Przed publikacją lub redystrybucją sprawdź licencje i rzeczywisty skład paczki, również zależności przechodnie, oraz dołącz wymagane teksty licencji, informacje o autorach i ewentualny kod źródłowy. Sam wykaz nie jest kompletnym zestawem informacji licencyjnych wydania.
+
+Before publishing or redistributing, verify the actual package contents and licenses, including transitive dependencies, and include all required license texts, copyright notices and corresponding source where applicable. This index is not a complete release license inventory and does not license Fala's own code.
+
+## Candidate notice bundle / Pakiet roboczy
+
+Windows CI collects license and notice files from resolved Cargo package sources into `third-party/` in the preview ZIP, with a machine-readable inventory. Review flags and any missing, nested or unusual notices before redistribution. In particular `epaint_default_fonts` includes OFL-1.1 and Ubuntu-font-1.0 obligations. Fala's own source is licensed under MIT (see LICENSE). External media tools are still distributed separately.
+
+The Windows preview now embeds the collected notice texts in Fala.exe (Settings → About → Licenses & credits). The separate Fala-License-review CI artifact retains the source notices and inventory for review. The standalone EXE is a candidate distribution until missing source notices and all applicable obligations are reviewed. The egui 0.31.1 root license texts and emoji font notice are taken from the exact upstream release under docs/licenses/egui-0.31.1.
+
+RC1: the successful Windows inventory at 91afc17 contains 149 components, with four missing source notices. The collector now attempts to restore the known license files for these exact crate versions at their clean Cargo-recorded Git revisions and includes applicable Khronos XML notices. Failed lookups remain flagged; no missing-notice flags may remain before draft release creation. The collected license texts still require final review.
+
+## Stable Rust distribution (v0.3.0)
+
+RC1 run 49888934274 collected 149 Windows dependency entries and no missing-notice flags. The four recovered upstream license sets are now retained in docs/licenses with exact source revisions. The ANGLE registry BSD notice from the khronos_api 3.1.0 submodule is included as well. Fala.exe embeds the actual build's collected license texts. This is a practical notice review, not an independent legal audit. External tools remain separate.

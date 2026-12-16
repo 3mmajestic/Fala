@@ -1,0 +1,4 @@
+Source repository: https://github.com/google/angle
+Exact upstream revision: 7403dd2cd3764fe96660fe09892e764e9ae1dbca
+https://github.com/google/angle/blob/7403dd2cd3764fe96660fe09892e764e9ae1dbca/LICENSE
+ANGLE submodule revision used by khronos_api 3.1.0 in gl-rs f150967b1c44ae888e6676f93f639ebc82771bdc.

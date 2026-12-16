@@ -1,0 +1,218 @@
+name: Fala Rust build and release
+on:
+  push:
+    branches: ['migration/rust', 'main']
+    paths: ['rust/**', 'assets/Fala.ico', 'assets/Fala.png', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', 'docs/Collect-Licenses.ps1', 'docs/Prepare-Notices.ps1', 'docs/licenses/**', 'docs/releases/**', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.github/workflows/rust-preview.yml']
+  pull_request:
+    paths: ['rust/**', 'assets/Fala.ico', 'assets/Fala.png', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', 'docs/Collect-Licenses.ps1', 'docs/Prepare-Notices.ps1', 'docs/licenses/**', 'docs/releases/**', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.github/workflows/rust-preview.yml']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional draft release tag matching Cargo.toml; stable releases only from main'
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: git ls-files --error-unmatch rust/Cargo.lock
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable metadata --locked --format-version 1 --manifest-path rust/Cargo.toml > /dev/null
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Fala-Cargo-lock
+          path: rust/Cargo.lock
+          if-no-files-found: error
+  audit:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Cargo-lock
+          path: rust
+      - run: rustup toolchain install stable --profile minimal
+      - name: Install pinned RustSec auditor
+        run: cargo +stable install cargo-audit --version 0.23.0 --locked
+      - name: Audit resolved dependencies
+        run: |
+          set -o pipefail
+          cargo +stable audit --file rust/Cargo.lock --json | tee rustsec-report.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Fala-RustSec-report
+          path: rustsec-report.json
+          if-no-files-found: warn
+  core:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Cargo-lock
+          path: rust
+      - run: rustup toolchain install stable --profile minimal
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install standalone yt-dlp for local integration test
+        run: |
+          mkdir -p "$RUNNER_TEMP/yt-dlp"
+          cd "$RUNNER_TEMP/yt-dlp"
+          base=https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12
+          curl --fail --location --silent --show-error "$base/yt-dlp_linux" -o yt-dlp_linux
+          curl --fail --location --silent --show-error "$base/SHA2-256SUMS" -o SHA2-256SUMS
+          grep -E ' [*]?yt-dlp_linux$' SHA2-256SUMS | sha256sum --check
+          sudo install -m 0755 yt-dlp_linux /usr/local/bin/yt-dlp
+          yt-dlp --version
+      - run: cargo +stable test --locked --manifest-path rust/Cargo.toml
+        env:
+          FALA_REQUIRE_MEDIA_TESTS: '1'
+          NO_PROXY: '127.0.0.1,localhost'
+  windows:
+    needs: resolve
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Cargo-lock
+          path: rust
+      - run: rustup toolchain install stable --profile minimal
+      - name: Install test media tools on Windows
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue) -or -not (Get-Command ffprobe -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
+            $env:PATH = "$env:ChocolateyInstall\bin;$env:PATH"
+            "$env:ChocolateyInstall\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          }
+          $dir = Join-Path $env:RUNNER_TEMP 'fala-media-tools'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $base = 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12'
+          Invoke-WebRequest "$base/yt-dlp.exe" -OutFile (Join-Path $dir 'yt-dlp.exe')
+          Invoke-WebRequest "$base/SHA2-256SUMS" -OutFile (Join-Path $dir 'SHA2-256SUMS')
+          $line = Get-Content (Join-Path $dir 'SHA2-256SUMS') | Where-Object { $_ -match '^[a-fA-F0-9]{64}\s+\*?yt-dlp\.exe$' } | Select-Object -First 1
+          if (-not $line) { throw 'yt-dlp checksum missing' }
+          $expected = ($line -split '\s+')[0]
+          $actual = (Get-FileHash (Join-Path $dir 'yt-dlp.exe') -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'yt-dlp checksum mismatch' }
+          $dir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Prepare embedded third-party notices
+        shell: pwsh
+        run: |
+          & ./docs/Prepare-Notices.ps1
+          $bundle = (Resolve-Path rust/target/fala-notices.json).Path
+          "FALA_NOTICE_BUNDLE=$bundle" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - run: cargo +stable test --locked --manifest-path rust/Cargo.toml --features gui
+        env:
+          FALA_REQUIRE_MEDIA_TESTS: '1'
+          NO_PROXY: '127.0.0.1,localhost'
+      - name: Build Windows preview with project script
+        shell: cmd
+        run: Build_EXE.bat
+      - name: Prepare standalone EXE and SHA-256
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist/Fala.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Fala.exe" | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Item dist/Fala.exe | Select-Object Name,Length
+          $manifest = Get-Content rust/Cargo.toml -Raw
+          $version = [regex]::Match($manifest,'(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+          if (-not $version) { throw 'Application version not found' }
+          @{'exe_bytes'=(Get-Item dist/Fala.exe).Length;'commit'=$env:GITHUB_SHA;'version'=$version} | ConvertTo-Json | Set-Content -Encoding utf8 build-metrics.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Fala-Rust-preview-Windows-x64
+          path: |
+            dist/Fala.exe
+            SHA256SUMS.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Fala-License-review
+          path: |
+            rust/Cargo.lock
+            rust/target/fala-cargo-tree.txt
+            rust/target/fala-license-audit/
+            rust/target/fala-notices.json
+            build-metrics.json
+          if-no-files-found: error
+  draft:
+    # Only an explicitly requested draft; never publish automatically.
+    if: github.repository == '3mmajestic/Fala' && github.event_name == 'workflow_dispatch' && inputs.version != '' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migration/rust')
+    needs: [core, windows, audit]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require a committed lockfile
+        run: git ls-files --error-unmatch rust/Cargo.lock
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-License-review
+          path: license-review
+      - name: Verify version and license inventory before creating a draft
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, tomllib
+          p = pathlib.Path('license-review')
+          inventory = json.loads((p/'rust/target/fala-license-audit/inventory.json').read_text(encoding='utf-8-sig'))
+          metrics = json.loads((p/'build-metrics.json').read_text(encoding='utf-8-sig'))
+          version = tomllib.loads(pathlib.Path('rust/Cargo.toml').read_text())['package']['version']
+          assert metrics['version'] == version
+          assert metrics['commit'] == os.environ['GITHUB_SHA']
+          assert os.environ['VERSION'] == 'v' + version
+          assert inventory, 'Missing dependency inventory'
+          if '-' not in version:
+              assert os.environ['GITHUB_REF'] == 'refs/heads/main', 'Stable drafts require main'
+          assert (p/'rust/Cargo.lock').read_bytes() == pathlib.Path('rust/Cargo.lock').read_bytes()
+          missing = [e['name'] for e in inventory if e['needs_review']]
+          if missing:
+              raise SystemExit('Incomplete license notices: ' + ', '.join(missing))
+          PY
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Rust-preview-Windows-x64
+      - name: Create draft release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]]
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists"; exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" >/dev/null 2>&1; then
+            echo "Tag already exists"; exit 1
+          fi
+          # upload-artifact preserves dist/ when files have different parents.
+          if [ -f dist/Fala.exe ]; then mv dist/Fala.exe Fala.exe; fi
+          sha256sum --check SHA256SUMS.txt
+          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Fala $VERSION")
+          if [[ "$VERSION" == *-* ]]; then args+=(--prerelease); fi
+          notes="docs/releases/$VERSION.md"
+          if [[ -f "$notes" ]]; then args+=(--notes-file "$notes"); else
+            args+=(--notes "Native Rust build. License notices are available offline in Settings / About. Install yt-dlp, FFmpeg and FFprobe separately from their official sources.")
+          fi
+          gh release create "$VERSION" Fala.exe SHA256SUMS.txt "${args[@]}"
