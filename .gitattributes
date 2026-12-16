@@ -1,3 +1,7 @@
 * text=auto
 *.bat text eol=crlf
 *.png binary
+
+# GitHub Linguist: native Rust source and bundled third-party notices.
+*.rs linguist-language=Rust
+docs/licenses/** linguist-vendored
