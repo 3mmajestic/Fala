@@ -15,10 +15,12 @@ Po rozpakowaniu otwórz `Start.txt`. Stabilne wydania Python korzystają z osobn
 
 ## Budowanie wersji testowej Rust
 
-W [Fala Rust preview](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml) wybierz **Run workflow** i gałąź **migration/rust**. Po zielonej kompilacji pobierz artefakt **Fala-Rust-preview-Windows-x64**. Zawiera `Fala.exe` i `Start.txt`; osobno przygotuj yt-dlp, FFmpeg i FFprobe zgodnie z [instrukcją](Start.txt).
+Uruchom [Fala Rust preview](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml) na gałęzi **migration/rust**. Po zielonej kompilacji pobierz artefakt **Fala-Rust-preview-Windows-x64**, zawierający ZIP oraz SHA256SUMS.txt. Rozpakuj ZIP i przygotuj osobno yt-dlp, FFmpeg i FFprobe zgodnie z Start.txt.
 
-Lokalnie uruchom `Build_EXE.bat`. Wynikiem jest `dist/Fala.exe` i instrukcja Start.txt. Workflow sprawdza testy Rust i buduje wersję GUI dla Windows. Testy ręczne na Windows 10/11 nadal są potrzebne.
+Lokalnie uruchom `Build_EXE.bat`. Wynikiem jest `dist/Fala.exe` i instrukcja Start.txt. Workflow sprawdza testy Rust, buduje natywny interfejs Windows i przygotowuje sumę kontrolną.
 
-## Przygotowanie wydania Rust
+## Szkic wydania
 
-Automatyczna publikacja stabilnej wersji Rust nie jest jeszcze skonfigurowana. Przed publikacją zweryfikuj działanie GUI, pobierania i konwersji, skład paczki i licencje zależności, przygotuj ZIP oraz sumę SHA-256 i opis wydania. Nie publikuj kompilacji testowej jako stabilnej wersji bez weryfikacji.
+W workflow **Fala Rust preview** można ręcznie podać unikalny numer wersji roboczej, np. `v0.3.0-alpha.2`, aby po przejściu wszystkich zadań przygotować szkic prerelease. Bez numeru powstaje wyłącznie artefakt testowy. Nie nadpisujemy istniejących wydań ani tagów i nie publikujemy automatycznie.
+
+Przed publikacją sprawdź GUI na Windows 10/11, procenty pobierania, anulowanie, MP4 i formaty audio, retry, historię, sumę kontrolną, ikonę EXE, licencje i skład paczki. Dokładne informacje licencyjne wydania wymagają uzupełnienia. Dopiero po ręcznym zatwierdzeniu opublikuj wydanie.

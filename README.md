@@ -6,7 +6,7 @@
 
 <div align="center">
 
-![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust) ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri) [![Wersja](https://img.shields.io/badge/Wersja-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) [![Rozwój](https://img.shields.io/badge/Rozw%C3%B3j-Migracja%20do%20Rust-DEA584?logo=rust)](https://github.com/3mmajestic/Fala/pull/1)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust) ![egui](https://img.shields.io/badge/GUI-egui%20%2F%20eframe-8250DF) [![Wersja](https://img.shields.io/badge/Wersja-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) [![Rozwój](https://img.shields.io/badge/Rozw%C3%B3j-Migracja%20do%20Rust-DEA584?logo=rust)](https://github.com/3mmajestic/Fala/pull/1)
 
 **Pobierz film, zapisz muzykę lub wyodrębnij dźwięk z własnego MP4.**
 
@@ -17,10 +17,10 @@ Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 </div>
 
 > [!NOTE]
-> **Fala jest obecnie przepisywana z Pythona na Rust.** Prace nad projektem zostały wznowione. Nowa wersja wykorzystuje Rust i Tauri, a jej rozwój można śledzić w [gałęzi `migration/rust`](https://github.com/3mmajestic/Fala/tree/migration/rust) oraz w [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Wersja v0.2.0 pozostaje dostępna do pobrania do czasu wydania nowej, stabilnej wersji.
+> **Fala jest obecnie przepisywana z Pythona na Rust.** Prace nad projektem zostały wznowione. Nowa wersja wykorzystuje Rust oraz natywny interfejs egui, a jej rozwój można śledzić w [gałęzi `migration/rust`](https://github.com/3mmajestic/Fala/tree/migration/rust) oraz w [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Wersja v0.2.0 pozostaje dostępna do pobrania do czasu wydania nowej, stabilnej wersji.
 
 > [!CAUTION]
-> **Występuje błąd z którym developer zapoznał się.** Po pobraniu pliku .mp4 film nie wyświetla się i odtwarzacz się crashuje. Problem jest uwzględniony w pracach nad wersją Rust; skuteczność poprawki wymaga jeszcze testów odtwarzania.
+> **W starszym wydaniu v0.2.0 występował problem z odtwarzaniem MP4.** Wstępny test poprzedniej wersji Rust na Windows zakończył się pomyślnie. Nowy interfejs natywny wymaga ponownego testu.
 
 <div align="center">
 
@@ -30,9 +30,13 @@ Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 
 ![Fala z przykładowymi wynikami wyszukiwania i dwoma filmami wybranymi do pobrania w MP4 do 1080p](docs/fala.png)
 
+*Zrzut ekranu historycznej wersji v0.2.0.*
+
 Wklej link, wyszukaj nagranie w YouTube lub SoundCloud albo wybierz plik z dysku. Możesz zaznaczyć tylko kilka pozycji z playlisty i zapisać ten sam materiał jako film MP4 oraz osobny plik audio. **Konwersja własnych plików MP4 działa lokalnie.**
 
 ## Pierwsze uruchomienie
+
+Poniższe kroki dotyczą stabilnej wersji v0.2.0. Wersja Rust nie wymaga WebView2; zobacz [instrukcję testową](rust/README.md).
 
 1. Pobierz [Fala v0.2.0](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) i wypakuj cały ZIP.
 2. Przygotuj [FFmpeg i FFprobe](https://ffmpeg.org/download.html#build-windows) — umieść oba pliki EXE obok Fala.exe lub w PATH.
@@ -65,7 +69,7 @@ Wyższy bitrate ani konwersja bezstratna nie przywracają utraconej jakości.
 - Podczas pobierania i konwersji mogą powstawać pliki tymczasowe oraz pamięć podręczna komponentów.
 - Konwersja własnych MP4 odbywa się lokalnie, bez przesyłania ich do zewnętrznego serwisu.
 
-Wyszukiwanie i pobieranie wymagają internetu: yt-dlp kontaktuje się z serwisami źródłowymi, które otrzymują zapytania lub adresy zasobów i widzą adres IP. Obowiązują zasady [Google](https://policies.google.com/privacy?hl=pl), [SoundCloud](https://help.soundcloud.com/hc/en-us/articles/115003570428-Privacy-on-SoundCloud) oraz diagnostyki [Microsoft WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy).
+Wyszukiwanie i pobieranie wymagają internetu: yt-dlp kontaktuje się z serwisami źródłowymi, które otrzymują zapytania lub adresy zasobów i widzą adres IP. Obowiązują zasady [Google](https://policies.google.com/privacy?hl=pl), [SoundCloud](https://help.soundcloud.com/hc/en-us/articles/115003570428-Privacy-on-SoundCloud) oraz, w starszej wersji v0.2.0, diagnostyki [Microsoft WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy).
 
 Przed udostępnieniem logów lub komunikatów terminala usuń prywatne ścieżki, tytuły i poufne adresy URL.
 
@@ -89,7 +93,7 @@ Copyright © 2026 3mmajestic (własny kod i materiały). Publiczny wgląd nie oz
 
 ## Dla programistów
 
-Ta gałąź zawiera wersję rozwojową Rust + Tauri (v0.3.0-alpha.1). Zainstaluj Rust (rustup), Microsoft C++ Build Tools, WebView2 oraz osobne narzędzia `yt-dlp.exe`, `ffmpeg.exe` i `ffprobe.exe` (w PATH lub w katalogu projektu). Uruchom `Start.bat` ze źródeł lub `Build_EXE.bat`, aby zbudować EXE w `dist/`. Testy: `cargo test --manifest-path rust/Cargo.toml`.
+Ta gałąź zawiera wersję rozwojową Rust + egui (v0.3.0-alpha.2). Zainstaluj Rust (rustup), Microsoft C++ Build Tools oraz osobne narzędzia `yt-dlp.exe`, `ffmpeg.exe` i `ffprobe.exe` (w PATH lub w katalogu projektu). Uruchom `Start.bat` ze źródeł lub `Build_EXE.bat`, aby zbudować EXE w `dist/`. Testy: `cargo test --manifest-path rust/Cargo.toml`.
 
 [Szczegóły migracji i CLI](rust/README.md) · [Kompilacje testowe Rust](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml)
 

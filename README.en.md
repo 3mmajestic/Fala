@@ -6,7 +6,7 @@
 
 <div align="center">
 
-![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust) ![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri) [![Version](https://img.shields.io/badge/Version-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) [![Development](https://img.shields.io/badge/Development-Rust%20migration-DEA584?logo=rust)](https://github.com/3mmajestic/Fala/pull/1)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust) ![egui](https://img.shields.io/badge/GUI-egui%20%2F%20eframe-8250DF) [![Version](https://img.shields.io/badge/Version-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) [![Development](https://img.shields.io/badge/Development-Rust%20migration-DEA584?logo=rust)](https://github.com/3mmajestic/Fala/pull/1)
 
 **Download a video, save music or extract audio from your own MP4 files.**
 
@@ -17,10 +17,10 @@ Windows 10 and 11 x64  ·  [Polski](README.md) / English
 </div>
 
 > [!NOTE]
-> **Fala is currently being rewritten from Python to Rust.** Development has resumed. The new version uses Rust and Tauri, and progress can be followed on the [`migration/rust` branch](https://github.com/3mmajestic/Fala/tree/migration/rust) and in [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Version v0.2.0 remains available until a new stable release is published.
+> **Fala is currently being rewritten from Python to Rust.** Development has resumed. The new version uses Rust and a native egui interface, and progress can be followed on the [`migration/rust` branch](https://github.com/3mmajestic/Fala/tree/migration/rust) and in [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Version v0.2.0 remains available until a new stable release is published.
 
 > [!CAUTION]
-> **There is an error that the developer is aware of.** After downloading an .mp4 file, the video fails to display and the player crashes. The issue is being addressed as part of the Rust migration; playback tests are still needed to verify the fix.
+> **The previous v0.2.0 release had an MP4 playback issue.** An initial Windows test of the previous Rust preview succeeded. The new native UI still needs a repeat test.
 
 <div align="center">
 
@@ -30,9 +30,13 @@ Windows 10 and 11 x64  ·  [Polski](README.md) / English
 
 ![Fala displaying sample search results with two videos selected for MP4 download at up to 1080p](docs/fala-en.png)
 
+*Historical screenshot of v0.2.0.*
+
 Paste a link, search YouTube or SoundCloud, or choose a file from your computer. Pick individual items from a playlist and save the same recording as an MP4 video and a separate audio file. **Local MP4 conversion runs on your computer.**
 
 ## Quick start
+
+The steps below apply to the stable v0.2.0 release. The Rust preview does not require WebView2; see the [preview guide](rust/README.md).
 
 1. Download [Fala v0.2.0](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) and extract the entire ZIP.
 2. Set up [FFmpeg and FFprobe](https://ffmpeg.org/download.html#build-windows) — place both EXE files next to Fala.exe or on PATH.
@@ -65,7 +69,7 @@ Higher bitrates and lossless conversion cannot restore lost quality.
 - Downloads and conversions may create temporary files and component caches.
 - Conversion of your own MP4 files runs locally, without uploading them to a conversion service.
 
-Search and downloads require internet access: yt-dlp contacts source services, which receive queries or resource URLs and see your IP address. [Google](https://policies.google.com/privacy?hl=en), [SoundCloud](https://help.soundcloud.com/hc/en-us/articles/115003570428-Privacy-on-SoundCloud) and [Microsoft WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy) have their own privacy and diagnostic policies.
+Search and downloads require internet access: yt-dlp contacts source services, which receive queries or resource URLs and see your IP address. [Google](https://policies.google.com/privacy?hl=en), [SoundCloud](https://help.soundcloud.com/hc/en-us/articles/115003570428-Privacy-on-SoundCloud) and, in the older v0.2.0 release, [Microsoft WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy) have their own privacy and diagnostic policies.
 
 Remove private paths, titles and sensitive URLs before sharing logs or terminal output.
 
@@ -89,7 +93,7 @@ Copyright © 2026 3mmajestic (original code and materials). Public inspection do
 
 ## For developers
 
-This branch contains the Rust + Tauri development version (v0.3.0-alpha.1). Install Rust (rustup), Microsoft C++ Build Tools, WebView2 and the standalone `yt-dlp.exe`, `ffmpeg.exe` and `ffprobe.exe` tools (on PATH or in the project directory). Run `Start.bat` from source or `Build_EXE.bat` to build the EXE in `dist/`. Tests: `cargo test --manifest-path rust/Cargo.toml`.
+This branch contains the Rust + egui development version (v0.3.0-alpha.2). Install Rust (rustup), Microsoft C++ Build Tools and the standalone `yt-dlp.exe`, `ffmpeg.exe` and `ffprobe.exe` tools (on PATH or in the project directory). Run `Start.bat` from source or `Build_EXE.bat` to build the EXE in `dist/`. Tests: `cargo test --manifest-path rust/Cargo.toml`.
 
 [Migration details and CLI](rust/README.md) · [Rust preview builds](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml)
 

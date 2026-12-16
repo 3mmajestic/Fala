@@ -2,23 +2,35 @@ name: Fala Rust preview
 on:
   push:
     branches: ['migration/rust']
-    paths: ['rust/**', 'index.html', 'assets/Fala.ico', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', '.github/workflows/rust-preview.yml']
+    paths: ['rust/**', 'assets/Fala.ico', 'assets/Fala.png', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', '.github/workflows/rust-preview.yml']
   pull_request:
-    paths: ['rust/**', 'index.html', 'assets/Fala.ico', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', '.github/workflows/rust-preview.yml']
+    paths: ['rust/**', 'assets/Fala.ico', 'assets/Fala.png', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', '.github/workflows/rust-preview.yml']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional draft prerelease tag, e.g. v0.3.0-alpha.2'
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
   core:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install standalone yt-dlp for local integration test
+        run: |
+          sudo curl --fail --location --silent --show-error https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp
+          sudo chmod +x /usr/local/bin/yt-dlp
+          yt-dlp --version
       - run: cargo +stable test --manifest-path rust/Cargo.toml
+        env:
+          FALA_REQUIRE_MEDIA_TESTS: '1'
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
@@ -31,10 +43,44 @@ jobs:
       - name: Build Windows preview with project script
         shell: cmd
         run: Build_EXE.bat
+      - name: Package preview and calculate SHA-256
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/Fala.exe,dist/Start.txt -DestinationPath Fala-Windows-x64.zip
+          $hash = (Get-FileHash Fala-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Fala-Windows-x64.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Item dist/Fala.exe | Select-Object Name,Length
       - uses: actions/upload-artifact@v6
         with:
           name: Fala-Rust-preview-Windows-x64
           path: |
-            dist/Fala.exe
-            dist/Start.txt
+            Fala-Windows-x64.zip
+            SHA256SUMS.txt
           if-no-files-found: error
+  draft:
+    if: github.event_name == 'workflow_dispatch' && inputs.version != '' && github.ref == 'refs/heads/migration/rust'
+    needs: [core, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Rust-preview-Windows-x64
+      - name: Create draft prerelease only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+$ ]]
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists"; exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" >/dev/null 2>&1; then
+            echo "Tag already exists"; exit 1
+          fi
+          sha256sum --check SHA256SUMS.txt
+          gh release create "$VERSION" Fala-Windows-x64.zip SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
+            --title "Fala $VERSION (Rust preview)" --notes "Native Rust preview. Manual validation and license review required before publication."

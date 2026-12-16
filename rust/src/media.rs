@@ -192,7 +192,11 @@ fn run_observed(mut cmd: Command, cancel: &AtomicBool, mut notify:impl FnMut(&st
                 stderr.as_file().metadata().map_err(|e|e.to_string())?.len()>32*1024*1024 {
                 return Err("Media tool output too large".into());
             }
-            if let Some(status)=child.try_wait().map_err(|e|e.to_string())?{return Ok(status);}
+            if let Some(status)=child.try_wait().map_err(|e|e.to_string())?{
+                let _=out_tail.read(&mut out_reader,&mut notify);
+                let _=err_tail.read(&mut err_reader,&mut notify);
+                return Ok(status);
+            }
             thread::sleep(Duration::from_millis(100));
         }
     })();
@@ -200,7 +204,7 @@ fn run_observed(mut cmd: Command, cancel: &AtomicBool, mut notify:impl FnMut(&st
         Ok(status)=>status,
         Err(e)=>{
             #[cfg(windows)]
-            drop(job);
+            if job.is_some(){drop(job);let _=child.wait();return Err(e);}
             terminate_tree(&mut child);
             return Err(e);
         }

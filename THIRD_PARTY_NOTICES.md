@@ -10,19 +10,22 @@ Wykaz składników starego wydania: [Fala v0.2.0](docs/releases/v0.2.0-notices.m
 
 | Komponent / Component | Zastosowanie / Purpose | Źródło i warunki / Source and terms |
 | --- | --- | --- |
-| Tauri, tauri-build | GUI / build | [Tauri](https://github.com/tauri-apps/tauri) |
+| egui / eframe | Natywny GUI / Native GUI | [egui](https://github.com/emilk/egui) |
 | rfd | Dialogi plików / File dialogs | [rfd](https://crates.io/crates/rfd) |
 | clap | CLI | [clap](https://crates.io/crates/clap) |
 | serde, serde_json | JSON | [serde](https://crates.io/crates/serde), [serde_json](https://crates.io/crates/serde_json) |
 | tempfile | Pliki tymczasowe / Temporary files | [tempfile](https://crates.io/crates/tempfile) |
 | regex | Wyrażenia regularne / Regular expressions | [regex](https://crates.io/crates/regex) |
 | chrono | Czas / Time | [chrono](https://crates.io/crates/chrono) |
+| ctrlc | Anulowanie CLI / CLI cancellation | [ctrlc](https://crates.io/crates/ctrlc) |
+| windows-sys | Windows Job Objects | [windows-sys](https://crates.io/crates/windows-sys) |
+| libc | Grupy procesów Unix / Unix process groups | [libc](https://crates.io/crates/libc) |
+| winresource | Zasoby EXE / Executable resources | [winresource](https://crates.io/crates/winresource) |
 
 ## Narzędzia zewnętrzne / External tools
 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp#licensing) — wyszukiwanie i pobieranie / search and downloads.
 - [FFmpeg i FFprobe](https://ffmpeg.org/legal.html) — konwersja i analiza / conversion and inspection.
-- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) — interfejs / interface.
 - [Deno](https://github.com/denoland/deno/blob/main/LICENSE.md) — opcjonalna obsługa JavaScript / optional JavaScript runtime.
 
 Przed publikacją lub redystrybucją sprawdź licencje i rzeczywisty skład paczki, również zależności przechodnie, oraz dołącz wymagane teksty licencji, informacje o autorach i ewentualny kod źródłowy. Sam wykaz nie jest kompletnym zestawem informacji licencyjnych wydania.

@@ -4,8 +4,7 @@ FALA RUST / Windows x64 / wersja testowa
 2. Pobierz samodzielny yt-dlp.exe z https://github.com/yt-dlp/yt-dlp/releases
    oraz ffmpeg.exe i ffprobe.exe z https://ffmpeg.org/download.html#build-windows
    i umieść je obok aplikacji lub w PATH. Niektóre źródła wymagają też Deno.
-3. Uruchom aplikację. W razie potrzeby zainstaluj WebView2 Runtime:
-   https://developer.microsoft.com/microsoft-edge/webview2/
+3. Uruchom aplikację. Natywny interfejs Rust nie wymaga WebView2.
 
 Wklej link lub wpisz tytuł. Wybierz Audio albo Wideo, zaznacz wyniki
 i kliknij Pobierz. Wybierz MP4 umożliwia lokalną konwersję.
@@ -16,7 +15,7 @@ ENGLISH / Windows x64 / preview
 2. Place standalone yt-dlp.exe, ffmpeg.exe and ffprobe.exe next to the app
    or on PATH. Download them from the official links above. Some sources
    also require Deno.
-3. Launch the application and install WebView2 Runtime if needed.
+3. Launch the application. The native Rust UI does not require WebView2.
 
 Search or paste a link, select Audio or Video and click Download.
 Choose MP4 extracts audio from local files.
