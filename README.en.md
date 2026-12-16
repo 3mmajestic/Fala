@@ -17,12 +17,7 @@
 
 </div>
 
-Fala saves audio and video and extracts audio from your own MP4 files. Since version 0.3.0, it has a native egui interface and a Rust engine, without requiring a separate Python installation or WebView2.
-
-<p align="center">
-  <img src="docs/images/fala-native-preview.webp" width="850" alt="Native Fala interface with search, download settings and navigation">
-</p>
-<p align="center"><sub>Actual screenshot from Rust interface testing (v0.3.0-alpha.2, Polish interface).</sub></p>
+Fala is a free native application written in Rust with an egui interface. Since version 0.3.0, it requires neither a separate Python installation nor WebView2.
 
 [Features](#features) · [Formats](#formats) · [Quick start](#quick-start) · [Privacy](#privacy-and-security) · [For developers](#for-developers)
 
@@ -37,7 +32,7 @@ Fala saves audio and video and extracts audio from your own MP4 files. Since ver
 | History and logs | Access recent exports and messages that help diagnose errors. |
 | Personalization | Polish and English interface, neutral dark theme and a customizable accent. |
 
-Fala remains a free, independent utility without a built-in player, accounts, ads or subscriptions.
+The project focuses on downloading and conversion — without a built-in player, accounts, ads or subscriptions.
 
 ## Formats
 
@@ -45,7 +40,6 @@ Fala remains a free, independent utility without a built-in player, accounts, ad
 | --- | --- |
 | Video | MP4 — up to 4K, depending on source |
 | Audio | MP3, M4A, AAC, Opus, OGG, FLAC, WAV, ALAC or original format |
-| Local conversion input | MP4 files |
 
 Choose quality before adding a job to the queue. Higher bitrates and lossless formats cannot restore quality lost in the source.
 
@@ -53,7 +47,7 @@ Choose quality before adding a job to the queue. Higher bitrates and lossless fo
 
 **Requirements:** Windows 10 or 11 x64. Fala is a portable EXE; external media tools are installed separately.
 
-1. Download [Fala.exe](https://github.com/3mmajestic/Fala/releases/latest/download/Fala.exe) from the latest release.
+1. Download `Fala.exe` using the link at the top of this page.
 2. Download standalone [yt-dlp.exe](https://github.com/yt-dlp/yt-dlp/releases) and [FFmpeg and FFprobe](https://ffmpeg.org/download.html#build-windows) from their official sources.
 3. Place the tools next to Fala or add them to your system PATH.
 4. Launch the app and choose an output folder.

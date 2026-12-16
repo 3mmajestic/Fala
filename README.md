@@ -17,12 +17,7 @@
 
 </div>
 
-Fala pozwala zapisywać audio i wideo oraz wyodrębniać dźwięk z własnych plików MP4. Od wersji 0.3.0 aplikacja korzysta z natywnego interfejsu egui i silnika napisanego w Rust, bez konieczności instalowania Pythona czy WebView2.
-
-<p align="center">
-  <img src="docs/images/fala-native-preview.webp" width="850" alt="Natywny interfejs Fali: wyszukiwanie, ustawienia pobierania i nawigacja">
-</p>
-<p align="center"><sub>Autentyczny zrzut z testów interfejsu Rust (v0.3.0-alpha.2).</sub></p>
+Fala to darmowa, natywna aplikacja napisana w Rust z interfejsem egui. Od wersji 0.3.0 nie wymaga osobnej instalacji Pythona ani WebView2.
 
 [Możliwości](#możliwości) · [Formaty](#formaty) · [Pierwsze uruchomienie](#pierwsze-uruchomienie) · [Prywatność](#prywatność-i-bezpieczeństwo) · [Dla programistów](#dla-programistów)
 
@@ -37,7 +32,7 @@ Fala pozwala zapisywać audio i wideo oraz wyodrębniać dźwięk z własnych pl
 | Historia i logi | Dostęp do ostatnich eksportów oraz komunikatów pomocnych przy diagnozowaniu błędów. |
 | Personalizacja | Polski i angielski interfejs, neutralny ciemny motyw oraz własny kolor akcentu. |
 
-Program pozostaje niezależnym, darmowym narzędziem bez wbudowanego odtwarzacza, kont, reklam i abonamentu.
+Projekt skupia się na pobieraniu i konwersji — bez wbudowanego odtwarzacza, kont, reklam i abonamentu.
 
 ## Formaty
 
@@ -45,7 +40,6 @@ Program pozostaje niezależnym, darmowym narzędziem bez wbudowanego odtwarzacza
 | --- | --- |
 | Wideo | MP4 — do 4K, zależnie od materiału źródłowego |
 | Audio | MP3, M4A, AAC, Opus, OGG, FLAC, WAV, ALAC lub format oryginalny |
-| Pliki wejściowe do konwersji | Lokalne MP4 |
 
 Jakość można dostosować przed dodaniem zadania do kolejki. Wyższy bitrate ani format bezstratny nie przywrócą jakości utraconej w źródle.
 
@@ -53,7 +47,7 @@ Jakość można dostosować przed dodaniem zadania do kolejki. Wyższy bitrate a
 
 **Wymagania:** Windows 10 lub 11 x64. Fala jest przenośną aplikacją EXE; narzędzia multimedialne instalowane są oddzielnie.
 
-1. Pobierz [Fala.exe](https://github.com/3mmajestic/Fala/releases/latest/download/Fala.exe) z najnowszego wydania.
+1. Pobierz `Fala.exe` za pomocą linku na górze strony.
 2. Pobierz samodzielny [yt-dlp.exe](https://github.com/yt-dlp/yt-dlp/releases) oraz [FFmpeg i FFprobe](https://ffmpeg.org/download.html#build-windows) z oficjalnych źródeł.
 3. Umieść narzędzia obok Fali lub dodaj je do systemowego PATH.
 4. Uruchom program i wybierz folder zapisu.
@@ -72,7 +66,7 @@ Niektóre źródła mogą wymagać dodatkowo [Deno](https://deno.com/). Opcjonal
 
 ### Korzystanie z aplikacji
 
-W zakładce **Odkrywaj** wybierz źródło i wpisz tytuł lub wklej link. Ustaw tryb Audio lub Wideo, format oraz jakość, zaznacz wyniki i dodaj je do kolejki. Aby przekonwertować własny plik, użyj opcji **Importuj MP4**.
+W zakładce **Odkrywaj** wybierz źródło i wpisz tytuł lub wklej link. Ustaw tryb Audio lub Wideo, format oraz jakość, zaznacz wyniki i dodaj je do kolejki. Aby przekonwertować własny plik, użyj opcji wyboru pliku MP4.
 
 ### Rozwiązywanie problemów
 
