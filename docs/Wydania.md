@@ -34,3 +34,7 @@ Paczka testowa zawiera także `third-party/` z zebranymi tekstami licencji oraz 
 ## Samodzielny EXE (nowy format testowy)
 
 Najnowszy artefakt Fala-Rust-preview-Windows-x64 zawiera Fala.exe i SHA256SUMS.txt. Suma dotyczy EXE, nie starszego ZIP. Uruchom `(Get-FileHash .\Fala.exe -Algorithm SHA256).Hash` i porównaj z SHA256SUMS.txt. Narzędzia zewnętrzne są nadal instalowane oddzielnie. Pełne zebrane informacje licencyjne są osadzone w ustawieniach → O programie → Licencje i autorzy; pliki kontrolne dla autora pozostają w osobnym artefakcie Fala-License-review. Nie publikuj przed weryfikacją brakujących informacji.
+
+## v0.3.0-rc.1
+
+Przygotowywany kandydat ma wersję 0.3.0-rc.1 w Cargo.toml. Workflow nie publikuje go automatycznie. Szkic wydania wymaga przypiętego Cargo.lock, zaliczonych testów i audytu, zgodnej wersji tagu i braku oznaczonych braków tekstów licencyjnych. Użytkownik pobiera Fala.exe i opcjonalnie SHA256SUMS.txt; narzędzia zewnętrzne instaluje osobno.

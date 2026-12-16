@@ -60,7 +60,76 @@ foreach ($pkg in $packages) {
             $found+=$relative
         }
     }
-    $needsReview=($found.Count -eq 0 -or -not $pkg.license)
+    # Four crates in the reviewed Windows graph omit license texts.
+    # Recover only known text files, at the exact VCS revision recorded by
+    # Cargo in the downloaded package. Never execute upstream files.
+    $knownUpstream=@{
+        'clipboard-win@5.5.0'=@{repo='DoumanAsh/clipboard-win';files=@('LICENSE')}
+        'gl_generator@0.14.0'=@{repo='rust-windowing/gl-rs';files=@('LICENSE')}
+        'khronos_api@3.1.0'=@{repo='rust-windowing/gl-rs';files=@('LICENSE')}
+        'profiling@1.0.18'=@{repo='aclysma/profiling';files=@('LICENSE-APACHE','LICENSE-MIT')}
+    }
+    $key="$($pkg.name)@$($pkg.version)"
+    $upstreamIncomplete=$false
+    if ($knownUpstream.ContainsKey($key) -and $found.Count -eq 0) {
+        $info=$knownUpstream[$key]
+        $vcsPath=Join-Path $root '.cargo_vcs_info.json'
+        $sha=$null
+        if (Test-Path -LiteralPath $vcsPath -PathType Leaf) {
+            $vcs=Get-Content -LiteralPath $vcsPath -Raw | ConvertFrom-Json
+            $sha=$vcs.git.sha1
+            if ($vcs.git.dirty) { $sha=$null }
+        }
+        if ($sha -match '^[a-fA-F0-9]{40}$') {
+            $sources=@()
+            foreach ($name in $info.files) {
+                try {
+                    $url="https://raw.githubusercontent.com/$($info.repo)/$sha/$name"
+                    $relative=Join-Path 'upstream' $name
+                    $target=Join-Path $packageDir $relative
+                    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+                    Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 20 -OutFile $target
+                    $text=Get-Content -LiteralPath $target -Raw -Encoding utf8
+                    if ($text.Length -lt 200 -or $text.Length -gt 100000 -or $text -notmatch '(?i)(license|licence|permission)') {
+                        throw 'Unexpected license file contents'
+                    }
+                    $found+=$relative
+                    $sources+=("$url SHA256="+(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash)
+                } catch {
+                    $upstreamIncomplete=$true
+                    Write-Warning "Unable to verify upstream license for ${key}: $($_.Exception.Message)"
+                }
+            }
+            if ($sources.Count -gt 0) {
+                $relative=Join-Path 'upstream' 'SOURCE.txt'
+                $sources | Set-Content -LiteralPath (Join-Path $packageDir $relative) -Encoding utf8
+                $found+=$relative
+            }
+        } else {
+            $upstreamIncomplete=$true
+            Write-Warning "No clean Cargo VCS revision for $key; manual license review required."
+        }
+    }
+    # The Khronos registry can include its own copyright/license statements
+    # inside the XML used by the build-time binding generator.
+    if ($pkg.name -eq 'khronos_api') {
+        $registryNotices=@()
+        foreach ($xml in (Get-ChildItem -LiteralPath $root -File -Recurse -Filter '*.xml')) {
+            $xmlText=Get-Content -LiteralPath $xml.FullName -Raw -Encoding utf8
+            foreach ($match in [regex]::Matches($xmlText,'(?is)(<comment>.*?</comment>|<!--.*?-->)')) {
+                if ($match.Value -match '(?i)copyright|SPDX-License-Identifier|permission is hereby granted|licensed under') {
+                    $registryNotices+=("$($xml.Name): "+$match.Value)
+                }
+            }
+        }
+        if ($registryNotices.Count -gt 0) {
+            $relative='KHRONOS-REGISTRY-NOTICES.txt'
+            New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
+            $registryNotices | Sort-Object -Unique | Set-Content -LiteralPath (Join-Path $packageDir $relative) -Encoding utf8
+            $found+=$relative
+        }
+    }
+    $needsReview=($found.Count -eq 0 -or -not $pkg.license -or $upstreamIncomplete)
     $textParts=@("Package: $($pkg.name) $($pkg.version)","License: $($pkg.license)","Source: $($pkg.repository)")
     foreach ($file in $found) {
         $textParts+=("---- "+$file+" ----")

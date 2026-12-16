@@ -1,4 +1,4 @@
-name: Fala Rust preview
+name: Fala Rust release candidate
 on:
   push:
     branches: ['migration/rust']
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Optional draft prerelease tag, e.g. v0.3.0-alpha.2'
+        description: 'Optional draft prerelease tag matching Cargo.toml, e.g. v0.3.0-rc.1'
         type: string
         required: false
 permissions:
@@ -17,12 +17,46 @@ jobs:
   resolve:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      bootstrap: ${{ steps.lock.outputs.bootstrap }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - id: lock
+        name: Require pinned dependencies
+        run: |
+          if [ -f rust/Cargo.lock ]; then
+            echo "bootstrap=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "bootstrap=true" >> "$GITHUB_OUTPUT"
+          fi
+      # One-time recovery of the exact lockfile from the maintainer-tested build.
+      - uses: actions/download-artifact@v6
+        if: steps.lock.outputs.bootstrap == 'true'
+        with:
+          name: Fala-Cargo-lock
+          run-id: 49886342513
+          github-token: ${{ github.token }}
+          path: reviewed-lock
+      - name: Verify and restore the audited lockfile for RC1
+        if: steps.lock.outputs.bootstrap == 'true'
+        run: |
+          echo 'bd56f986af9bd1e2ca32d47f3af4e1faa24266d2fd008adb9a865cc8d0ff04e0  reviewed-lock/Cargo.lock' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          original = Path('reviewed-lock/Cargo.lock').read_bytes()
+          old = b'name = "fala"\nversion = "0.3.0-alpha.2"'
+          new = b'name = "fala"\nversion = "0.3.0-rc.1"'
+          assert original.count(old) == 1
+          Path('rust/Cargo.lock').write_bytes(original.replace(old, new))
+          PY
+          echo 'df790a2e624161f80ef13e31c3585af8728d91c3b1c2f9911bbef6612d0fd941  rust/Cargo.lock' | sha256sum --check
       - run: rustup toolchain install stable --profile minimal
-      - run: cargo +stable generate-lockfile --manifest-path rust/Cargo.toml
+      - run: cargo +stable metadata --locked --format-version 1 --manifest-path rust/Cargo.toml > /dev/null
       - uses: actions/upload-artifact@v6
         with:
           name: Fala-Cargo-lock
@@ -130,7 +164,10 @@ jobs:
           $hash = (Get-FileHash dist/Fala.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  Fala.exe" | Set-Content -Encoding ascii SHA256SUMS.txt
           Get-Item dist/Fala.exe | Select-Object Name,Length
-          @{'exe_bytes'=(Get-Item dist/Fala.exe).Length;'commit'=$env:GITHUB_SHA} | ConvertTo-Json | Set-Content -Encoding utf8 build-metrics.json
+          $manifest = Get-Content rust/Cargo.toml -Raw
+          $version = [regex]::Match($manifest,'(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+          if (-not $version) { throw 'Application version not found' }
+          @{'exe_bytes'=(Get-Item dist/Fala.exe).Length;'commit'=$env:GITHUB_SHA;'version'=$version} | ConvertTo-Json | Set-Content -Encoding utf8 build-metrics.json
       - uses: actions/upload-artifact@v6
         with:
           name: Fala-Rust-preview-Windows-x64
@@ -148,6 +185,35 @@ jobs:
             rust/target/fala-notices.json
             build-metrics.json
           if-no-files-found: error
+  pin-reviewed-lock:
+    if: github.event_name == 'push' && github.repository == '3mmajestic/Fala' && github.ref == 'refs/heads/migration/rust' && needs.resolve.outputs.bootstrap == 'true'
+    needs: [resolve, core, windows, audit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Cargo-lock
+          path: rust
+      - name: Commit only the reviewed lockfile to the migration branch
+        run: |
+          set -euo pipefail
+          echo 'df790a2e624161f80ef13e31c3585af8728d91c3b1c2f9911bbef6612d0fd941  rust/Cargo.lock' | sha256sum --check
+          if git ls-files --error-unmatch rust/Cargo.lock >/dev/null 2>&1; then
+            echo 'Lockfile already tracked'; exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- rust/Cargo.lock
+          git diff --cached --name-only | grep -Fx rust/Cargo.lock
+          git commit -m 'Pin audited Cargo.lock for Fala v0.3.0-rc.1'
+          # Fast-forward only. A concurrent branch update causes a safe failure.
+          git push origin HEAD:refs/heads/migration/rust
   draft:
     if: github.event_name == 'workflow_dispatch' && inputs.version != '' && (github.ref == 'refs/heads/migration/rust' || github.ref == 'refs/heads/main')
     needs: [core, windows, audit]
@@ -155,6 +221,32 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require a committed lockfile
+        run: git ls-files --error-unmatch rust/Cargo.lock
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-License-review
+          path: license-review
+      - name: Verify version and license inventory before creating a draft
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, tomllib
+          p = pathlib.Path('license-review')
+          inventory = json.loads((p/'rust/target/fala-license-audit/inventory.json').read_text(encoding='utf-8-sig'))
+          metrics = json.loads((p/'build-metrics.json').read_text(encoding='utf-8-sig'))
+          version = tomllib.loads(pathlib.Path('rust/Cargo.toml').read_text())['package']['version']
+          assert metrics['version'] == version
+          assert os.environ['VERSION'] == 'v' + version
+          assert (p/'rust/Cargo.lock').read_bytes() == pathlib.Path('rust/Cargo.lock').read_bytes()
+          missing = [e['name'] for e in inventory if e['needs_review']]
+          if missing:
+              raise SystemExit('Incomplete license notices: ' + ', '.join(missing))
+          PY
       - uses: actions/download-artifact@v6
         with:
           name: Fala-Rust-preview-Windows-x64

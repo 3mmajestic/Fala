@@ -20,7 +20,7 @@ Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 > **Fala jest obecnie przepisywana z Pythona na Rust.** Prace nad projektem zostały wznowione. Nowa wersja wykorzystuje Rust oraz natywny interfejs egui, a jej rozwój można śledzić w [gałęzi `migration/rust`](https://github.com/3mmajestic/Fala/tree/migration/rust) oraz w [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Wersja v0.2.0 pozostaje dostępna do pobrania do czasu wydania nowej, stabilnej wersji.
 
 > [!CAUTION]
-> **W starszym wydaniu v0.2.0 występował problem z odtwarzaniem MP4.** Wstępny test poprzedniej wersji Rust na Windows zakończył się pomyślnie. Nowy interfejs natywny wymaga ponownego testu.
+> **W starszym wydaniu v0.2.0 występował problem z odtwarzaniem MP4.** Testy autora wersji Rust, w tym odtwarzanie pobranego MP4, zakończyły się pomyślnie. Wersja v0.3.0-rc.1 jest przygotowywana na gałęzi migracji.
 
 <div align="center">
 
@@ -120,3 +120,7 @@ MOST to rozwijana aplikacja do szyfrowanego przesyłania plików w sieci lokalne
 ## Licencja
 
 Kod Fali udostępniany jest na licencji [MIT](LICENSE). Komponenty zewnętrzne mają własne licencje, dostępne w ustawieniach wersji Rust (O programie → Licencje i autorzy). Wydanie testowe dostarcza Fala.exe z sumą SHA-256; yt-dlp, FFmpeg i FFprobe należy zainstalować osobno.
+
+## Kandydat do wydania
+
+Fala v0.3.0-rc.1 jest przygotowywana w `migration/rust`. Autor zaliczył 38/38 zgłoszonych testów na wcześniejszych kompilacjach Rust. Finalne CI i przegląd licencji pozostają wymagane. Wersja nie jest jeszcze opublikowana.

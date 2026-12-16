@@ -20,7 +20,7 @@ Windows 10 and 11 x64  ·  [Polski](README.md) / English
 > **Fala is currently being rewritten from Python to Rust.** Development has resumed. The new version uses Rust and a native egui interface, and progress can be followed on the [`migration/rust` branch](https://github.com/3mmajestic/Fala/tree/migration/rust) and in [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Version v0.2.0 remains available until a new stable release is published.
 
 > [!CAUTION]
-> **The previous v0.2.0 release had an MP4 playback issue.** An initial Windows test of the previous Rust preview succeeded. The new native UI still needs a repeat test.
+> **The previous v0.2.0 release had an MP4 playback issue.** Maintainer testing of the Rust version, including downloaded MP4 playback, succeeded. The v0.3.0-rc.1 candidate is being prepared on the migration branch.
 
 <div align="center">
 
@@ -120,3 +120,7 @@ MOST is an app in development for encrypted file sharing over a local network.
 ## License
 
 Fala's own code is licensed under [MIT](LICENSE). Third-party components retain their own licenses, available in the Rust UI (Settings → About → Licenses & credits). The preview supplies Fala.exe and its SHA-256 checksum; install yt-dlp, FFmpeg and FFprobe separately.
+
+## Release candidate
+
+Fala v0.3.0-rc.1 is being prepared on `migration/rust`. The maintainer passed 38/38 reported checks on earlier Rust builds. Final CI and license review are still required; no release has been published yet.
