@@ -37,13 +37,17 @@ fn event(s: &mut Inner, status: &str, title: &str, detail: &str, pct: Option<u8>
     if s.events.len() >= 400 { s.events.pop_front(); }
     s.events.push_back(Event {
         time: chrono::Local::now().format("%H:%M:%S").to_string(),
-        status: status.into(), title: title.into(), detail: detail.into(), pct,
+        status: status.into(), title: redact(title), detail: redact(detail), pct,
     });
 }
 
+fn redact(value:&str)->String {
+    static URLS:std::sync::OnceLock<regex::Regex>=std::sync::OnceLock::new();
+    URLS.get_or_init(||regex::Regex::new(r"(?i)https?://\S+").expect("fixed regex")).replace_all(value,"[URL]").chars().take(500).collect()
+}
+
 fn update(s: &mut Inner, index: usize, status: &str, pct: Option<u8>, detail: &str) {
-    let re = regex::Regex::new(r"(?i)https?://\S+").expect("fixed regex");
-    let detail: String = re.replace_all(detail,"[URL]").chars().take(500).collect();
+    let detail=redact(detail);
     let job = &mut s.jobs[index];
     let record=job.status!=status||job.detail!=detail||
         pct.map(|p|p/25)!=job.pct.map(|p|p/25);
@@ -173,7 +177,15 @@ impl Queue {
         s.busy=true;
         let worker=self.clone();
         let failed=indices.clone();
-        if let Err(e)=thread::Builder::new().name("fala-queue".into()).spawn(move || worker.run(batch,indices)) {
+        if let Err(e)=thread::Builder::new().name("fala-queue".into()).spawn(move || {
+            let runner=worker.clone();
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(||runner.run(batch,indices))).is_err(){
+                let mut s=worker.inner.lock().unwrap_or_else(|e|e.into_inner());
+                for i in 0..s.jobs.len(){if !["done","failed","cancelled"].contains(&s.jobs[i].status.as_str()){update(&mut s,i,"failed",None,"Internal worker error");}}
+                s.busy=false;
+                worker.inner.clear_poison();
+            }
+        }) {
             s.busy=false;
             for i in failed { update(s,i,"failed",None,&e.to_string()); }
             return Err(e.to_string());
@@ -246,6 +258,10 @@ mod tests {
         let data:Value=serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
         assert!(data.get("events").is_none());
         assert_eq!(data["history"][0]["title"],"Test");
+    }
+    #[test]
+    fn diagnostic_urls_are_redacted() {
+        assert_eq!(redact("a https://example.invalid/?token=private"),"a [URL]");
     }
     #[test]
     fn rejects_empty_or_out_of_range_selection() {

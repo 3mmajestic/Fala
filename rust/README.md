@@ -53,3 +53,7 @@ Nie uruchamiaj równolegle starych i nowych wersji z tym samym plikiem stanu.
   oraz powtórzenia testów ręcznych przed wydaniem stabilnym.
 
 Zobacz [procedurę wydań](../docs/Wydania.md).
+
+## Weryfikacja bezpieczeństwa przed wydaniem
+
+Przeprowadzono przegląd miejsc uruchamiania procesów, walidacji parametrów, zapisu plików i redakcji URL w logach. To nie jest niezależny audyt. Przed wydaniem sprawdź zależności na podstawie wygenerowanego Cargo.lock (np. cargo audit), przypnij lockfile do repozytorium i zweryfikuj licencje oraz narzędzia zewnętrzne. Workflow udostępnia Cargo.lock i cargo-tree.txt jako materiały do przeglądu.

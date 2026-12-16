@@ -25,8 +25,74 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Install standalone yt-dlp for local integration test
         run: |
-          sudo curl --fail --location --silent --show-error https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp
-          sudo chmod +x /usr/local/bin/yt-dlp
+          mkdir -p "$RUNNER_TEMP/yt-dlp"
+          cd "$RUNNER_TEMP/yt-dlp"
+          base=https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12
+          curl --fail --location --silent --show-error "$base/yt-dlp_linux" -o yt-dlp_linux
+          curl --fail --location --silent --show-error "$base/SHA2-256SUMS" -o SHA2-256SUMS
+          grep -E ' [*]?yt-dlp_linux
+          yt-dlp --version
+      - run: cargo +stable test --manifest-path rust/Cargo.toml
+        env:
+          FALA_REQUIRE_MEDIA_TESTS: '1'
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable test --manifest-path rust/Cargo.toml --features gui
+      - name: Build Windows preview with project script
+        shell: cmd
+        run: Build_EXE.bat
+      - name: Package preview and calculate SHA-256
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/Fala.exe,dist/Start.txt -DestinationPath Fala-Windows-x64.zip
+          $hash = (Get-FileHash Fala-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Fala-Windows-x64.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Item dist/Fala.exe | Select-Object Name,Length
+          cargo tree --manifest-path rust/Cargo.toml --features gui | Set-Content -Encoding utf8 cargo-tree.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Fala-Rust-preview-Windows-x64
+          path: |
+            Fala-Windows-x64.zip
+            SHA256SUMS.txt
+            rust/Cargo.lock
+            cargo-tree.txt
+          if-no-files-found: error
+  draft:
+    if: github.event_name == 'workflow_dispatch' && inputs.version != '' && (github.ref == 'refs/heads/migration/rust' || github.ref == 'refs/heads/main')
+    needs: [core, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Rust-preview-Windows-x64
+      - name: Create draft prerelease only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+$ ]]
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists"; exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" >/dev/null 2>&1; then
+            echo "Tag already exists"; exit 1
+          fi
+          sha256sum --check SHA256SUMS.txt
+          gh release create "$VERSION" Fala-Windows-x64.zip SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
+            --title "Fala $VERSION (Rust preview)" --notes "Native Rust preview. Manual validation and license review required before publication."
+ SHA2-256SUMS | sha256sum --check
+          sudo install -m 0755 yt-dlp_linux /usr/local/bin/yt-dlp
           yt-dlp --version
       - run: cargo +stable test --manifest-path rust/Cargo.toml
         env:

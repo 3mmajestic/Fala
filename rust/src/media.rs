@@ -273,7 +273,7 @@ pub fn resolve(query: &str, source: &str, cancel: &AtomicBool) -> Result<Vec<Ite
         let url = ["webpage_url","url","original_url"].iter()
             .filter_map(|key| field(*key)).find(|u| is_http(u))?;
         Some(Item {
-            title: field("title").unwrap_or(url).into(),
+            title: field("title").unwrap_or("Untitled").into(),
             channel: field("channel").or_else(|| field("uploader")).unwrap_or("").into(),
             duration: e.get("duration").and_then(Value::as_f64),
             url: url.into(),
