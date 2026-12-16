@@ -63,3 +63,7 @@ Przeprowadzono przegląd miejsc uruchamiania procesów, walidacji parametrów, z
 Fala pozostaje lekkim downloaderem i konwerterem, bez wbudowanego odtwarzacza. GUI jest inspirowane MOST, ale domyślnie zachowuje fiolet Fali. W zakładce Ustawienia można wybrać preset lub dowolny kolor RGB z podglądem na żywo, zapisać akcent, cofnąć niezapisane zmiany lub przywrócić fiolet. Kolory akcentu i przycisków są korygowane dla kontrastu. Kolor akcentu i język są zapisywane lokalnie w `.fala.json` razem z historią i folderem. Starszy plik ustawień działa bez migracji ręcznej.
  
 Ciemne tło pozostaje neutralne; wspólna paleta akcentu obejmuje nawigację, zaznaczenia, fokus, stany hover, przyciski, wskaźniki postępu oraz panele podglądu. Kolory komunikatów sukcesu i błędów pozostają niezależne. Ustawienia są podzielone na Wygląd, Zachowanie i O programie.
+
+## Stabilizacja przed wydaniem
+
+Wyszukiwanie ma limit 120 s; narzędzia sieciowe mają ograniczone ponowienia i timeout połączenia. Lokalna konwersja wymusza demultiplekser MOV/MP4 oraz protokół file (nie jest to sandbox systemowy). Brak narzędzia, błędy zapisu i inne częste problemy mają czytelne komunikaty PL/EN. CI rozwiązuje jeden Cargo.lock na przebieg, używa go w testach Linux/Windows i w RustSec. Lockfile nadal trzeba przypiąć w repozytorium przed publikacją. Zobacz [checklistę wydania](../docs/Release-checklist.md) i skrypt pomiarów Windows.

@@ -40,7 +40,7 @@ fn http_video_survives_audio_export_and_reports_progress(){
         }
     });
     let outcome=(||{
-        let output=dir.path().join("out");
+        let output=dir.path().join("out 100% media");
         let url=format!("http://{addr}/sample.mp4");
         let cancel=AtomicBool::new(false);
         let mut p=Profile{codec:"mp4".into(),quality:"192".into(),height:0,tags:false,playlist:false};

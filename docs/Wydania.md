@@ -24,3 +24,7 @@ Lokalnie uruchom `Build_EXE.bat`. Wynikiem jest `dist/Fala.exe` i instrukcja Sta
 Po scaleniu workflow do gałęzi domyślnej (GitHub wymaga tego dla ręcznego uruchamiania) w **Fala Rust preview** można ręcznie podać unikalny numer wersji roboczej, np. `v0.3.0-alpha.2`, aby po przejściu wszystkich zadań przygotować szkic prerelease. Bez numeru powstaje wyłącznie artefakt testowy. Nie nadpisujemy istniejących wydań ani tagów i nie publikujemy automatycznie.
 
 Przed publikacją sprawdź GUI na Windows 10/11, procenty pobierania, anulowanie, MP4 i formaty audio, retry, historię, sumę kontrolną, ikonę EXE, licencje i skład paczki. Dokładne informacje licencyjne wydania wymagają uzupełnienia. Dopiero po ręcznym zatwierdzeniu opublikuj wydanie.
+
+## Kontrola przed wydaniem
+
+Workflow udostępnia `build-metrics.json`, `dependency-licenses.json`, drzewo Cargo i wspólny lockfile oraz osobny raport RustSec. Szkic wydania wymaga przejścia testów i audytu. Przejrzyj [checklistę wydania](Release-checklist.md), uzupełnij wymagane informacje licencyjne i przypnij zweryfikowany lockfile przed publikacją.

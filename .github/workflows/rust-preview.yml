@@ -14,13 +14,54 @@ on:
 permissions:
   contents: read
 jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable generate-lockfile --manifest-path rust/Cargo.toml
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Fala-Cargo-lock
+          path: rust/Cargo.lock
+          if-no-files-found: error
+  audit:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Cargo-lock
+          path: rust
+      - run: rustup toolchain install stable --profile minimal
+      - name: Install pinned RustSec auditor
+        run: cargo +stable install cargo-audit --version 0.23.0 --locked
+      - name: Audit resolved dependencies
+        run: |
+          set -o pipefail
+          cargo +stable audit --file rust/Cargo.lock --json | tee rustsec-report.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Fala-RustSec-report
+          path: rustsec-report.json
+          if-no-files-found: warn
   core:
+    needs: resolve
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Cargo-lock
+          path: rust
       - run: rustup toolchain install stable --profile minimal
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Install standalone yt-dlp for local integration test
@@ -33,18 +74,45 @@ jobs:
           grep -E ' [*]?yt-dlp_linux$' SHA2-256SUMS | sha256sum --check
           sudo install -m 0755 yt-dlp_linux /usr/local/bin/yt-dlp
           yt-dlp --version
-      - run: cargo +stable test --manifest-path rust/Cargo.toml
+      - run: cargo +stable test --locked --manifest-path rust/Cargo.toml
         env:
           FALA_REQUIRE_MEDIA_TESTS: '1'
   windows:
+    needs: resolve
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Cargo-lock
+          path: rust
       - run: rustup toolchain install stable --profile minimal
-      - run: cargo +stable test --manifest-path rust/Cargo.toml --features gui
+      - name: Install test media tools on Windows
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue) -or -not (Get-Command ffprobe -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
+            $env:PATH = "$env:ChocolateyInstall\bin;$env:PATH"
+            "$env:ChocolateyInstall\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          }
+          $dir = Join-Path $env:RUNNER_TEMP 'fala-media-tools'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $base = 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12'
+          Invoke-WebRequest "$base/yt-dlp.exe" -OutFile (Join-Path $dir 'yt-dlp.exe')
+          Invoke-WebRequest "$base/SHA2-256SUMS" -OutFile (Join-Path $dir 'SHA2-256SUMS')
+          $line = Get-Content (Join-Path $dir 'SHA2-256SUMS') | Where-Object { $_ -match '^[a-fA-F0-9]{64}\s+\*?yt-dlp\.exe$' } | Select-Object -First 1
+          if (-not $line) { throw 'yt-dlp checksum missing' }
+          $expected = ($line -split '\s+')[0]
+          $actual = (Get-FileHash (Join-Path $dir 'yt-dlp.exe') -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'yt-dlp checksum mismatch' }
+          $dir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - run: cargo +stable test --locked --manifest-path rust/Cargo.toml --features gui
+        env:
+          FALA_REQUIRE_MEDIA_TESTS: '1'
       - name: Build Windows preview with project script
         shell: cmd
         run: Build_EXE.bat
@@ -55,7 +123,13 @@ jobs:
           $hash = (Get-FileHash Fala-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  Fala-Windows-x64.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
           Get-Item dist/Fala.exe | Select-Object Name,Length
-          cargo tree --manifest-path rust/Cargo.toml --features gui | Set-Content -Encoding utf8 cargo-tree.txt
+          cargo +stable tree --locked --manifest-path rust/Cargo.toml --features gui --target x86_64-pc-windows-msvc | Set-Content -Encoding utf8 cargo-tree.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency tree failed' }
+          $metadata = cargo +stable metadata --locked --format-version 1 --manifest-path rust/Cargo.toml --features gui --filter-platform x86_64-pc-windows-msvc | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed' }
+          $resolved = @($metadata.resolve.nodes | ForEach-Object { $_.id })
+          @($metadata.packages | Where-Object { $_.id -in $resolved } | Select-Object name,version,license,license_file,repository | Sort-Object name,version) | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 dependency-licenses.json
+          @{'exe_bytes'=(Get-Item dist/Fala.exe).Length;'zip_bytes'=(Get-Item Fala-Windows-x64.zip).Length;'commit'=$env:GITHUB_SHA} | ConvertTo-Json | Set-Content -Encoding utf8 build-metrics.json
       - uses: actions/upload-artifact@v6
         with:
           name: Fala-Rust-preview-Windows-x64
@@ -64,10 +138,12 @@ jobs:
             SHA256SUMS.txt
             rust/Cargo.lock
             cargo-tree.txt
+            dependency-licenses.json
+            build-metrics.json
           if-no-files-found: error
   draft:
     if: github.event_name == 'workflow_dispatch' && inputs.version != '' && (github.ref == 'refs/heads/migration/rust' || github.ref == 'refs/heads/main')
-    needs: [core, windows]
+    needs: [core, windows, audit]
     runs-on: ubuntu-latest
     permissions:
       contents: write

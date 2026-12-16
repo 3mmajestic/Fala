@@ -3,7 +3,11 @@ setlocal
 cd /d "%~dp0"
 where cargo >nul 2>nul
 if errorlevel 1 goto failed
-cargo build --manifest-path rust\Cargo.toml --release --features gui --bin fala-desktop
+if not exist "rust\Cargo.lock" (
+  cargo generate-lockfile --manifest-path rust\Cargo.toml
+  if errorlevel 1 goto failed
+)
+cargo build --locked --manifest-path rust\Cargo.toml --release --features gui --bin fala-desktop
 if errorlevel 1 goto failed
 if not exist "dist" mkdir "dist"
 if errorlevel 1 goto failed
