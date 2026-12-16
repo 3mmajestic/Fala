@@ -1,0 +1,117 @@
+# One-time publication authorized by the maintainer.
+# Future releases use rust-preview.yml with explicit approval.
+name: Publish Fala v0.3.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-v0.3.0.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: publish-fala-v0.3.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == '3mmajestic/Fala' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      RELEASE_TAG: v0.3.0
+      BUILD_RUN: '49892363701'
+      BUILD_SHA: f7bc4d00446c7efd0533186e267df8f879ff14ab
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: f7bc4d00446c7efd0533186e267df8f879ff14ab
+          persist-credentials: false
+      - name: Confirm successful main build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" > run.json
+          python3 - <<'PY'
+          import json, os
+          r=json.load(open('run.json'))
+          assert r['head_sha']==os.environ['BUILD_SHA']
+          assert r['head_branch']=='main'
+          assert r['status']=='completed' and r['conclusion']=='success'
+          assert r['event']=='push'
+          PY
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-Rust-preview-Windows-x64
+          run-id: 49892363701
+          github-token: ${{ github.token }}
+          path: release-assets
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-License-review
+          run-id: 49892363701
+          github-token: ${{ github.token }}
+          path: license-review
+      - uses: actions/download-artifact@v6
+        with:
+          name: Fala-RustSec-report
+          run-id: 49892363701
+          github-token: ${{ github.token }}
+          path: security-review
+      - name: Verify executable, notices, lockfile and RustSec findings
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, tomllib
+          p=pathlib.Path('license-review')
+          inventory=json.loads((p/'rust/target/fala-license-audit/inventory.json').read_text(encoding='utf-8-sig'))
+          metrics=json.loads((p/'build-metrics.json').read_text(encoding='utf-8-sig'))
+          manifest=tomllib.loads(pathlib.Path('rust/Cargo.toml').read_text())
+          assert manifest['package']['version']=='0.3.0'
+          assert metrics['version']=='0.3.0' and metrics['commit']==os.environ['BUILD_SHA']
+          assert (p/'rust/Cargo.lock').read_bytes()==pathlib.Path('rust/Cargo.lock').read_bytes()
+          assert inventory and not any(e['needs_review'] for e in inventory), 'Missing license notices'
+          audit=json.loads(pathlib.Path('security-review/rustsec-report.json').read_text())
+          assert audit['vulnerabilities']['count']==0
+          files=list(pathlib.Path('release-assets').rglob('Fala.exe'))
+          sums=list(pathlib.Path('release-assets').rglob('SHA256SUMS.txt'))
+          assert len(files)==len(sums)==1
+          data=files[0].read_bytes()
+          digest=hashlib.sha256(data).hexdigest()
+          assert len(data)==metrics['exe_bytes']
+          assert data[:2]==b'MZ'
+          assert sums[0].read_text().split()==[digest,'Fala.exe']
+          dest=pathlib.Path('publish'); dest.mkdir()
+          shutil.copyfile(files[0],dest/'Fala.exe')
+          shutil.copyfile(sums[0],dest/'SHA256SUMS.txt')
+          print('Verified:',len(inventory),'notice entries;',len(data),'EXE bytes;',digest)
+          PY
+      - name: Publish only the validated v0.3.0 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # A matching pre-existing draft may be published, never overwrite a release.
+            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish,assets > existing.json
+            if [ "$(jq -r '.isDraft' existing.json)" != true ]; then
+              echo 'Release already published; no changes'; exit 0
+            fi
+            test "$(jq -r '.targetCommitish' existing.json)" = "$BUILD_SHA"
+            test "$(jq -r '[.assets[].name]|sort|join(",")' existing.json)" = 'Fala.exe,SHA256SUMS.txt'
+            mkdir existing
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --dir existing
+            cmp publish/Fala.exe existing/Fala.exe
+            cmp publish/SHA256SUMS.txt existing/SHA256SUMS.txt
+          else
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+              echo 'Existing tag without release; refusing to overwrite'; exit 1
+            fi
+            gh release create "$RELEASE_TAG" publish/Fala.exe publish/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --draft \
+              --title 'Fala v0.3.0 — Rust Edition' --notes-file docs/releases/v0.3.0.md
+          fi
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,tagName
