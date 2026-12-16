@@ -6,7 +6,7 @@
 
 <div align="center">
 
-![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) [![Wersja](https://img.shields.io/badge/Wersja-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) ![Rozwój](https://img.shields.io/badge/Rozw%C3%B3j-Wstrzymany-BF8700)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) [![Wersja](https://img.shields.io/badge/Wersja-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) [![Rozwój](https://img.shields.io/badge/Rozw%C3%B3j-Migracja%20do%20Rust-DEA584?logo=rust)](https://github.com/3mmajestic/Fala/pull/1)
 
 **Pobierz film, zapisz muzykę lub wyodrębnij dźwięk z własnego MP4.**
 
@@ -17,12 +17,10 @@ Windows 10 i 11 x64  ·  Polski / [English](README.en.md)
 </div>
 
 > [!NOTE]
-> **Prace nad Falą są tymczasowo wstrzymane.** Termin wznowienia pozostaje otwarty. Wersja v0.2.0 jest dostępna do pobrania. Zmiany w serwisach zewnętrznych mogą z czasem wpłynąć na wyszukiwanie i pobieranie.
->
-> W przyszłości planowane jest przekształcenie Fali w bardziej rozbudowaną aplikację muzyczną. Na razie nowe funkcje nie będą implementowane.
+> **Fala jest obecnie przepisywana z Pythona na Rust.** Prace nad projektem zostały wznowione. Nowa wersja wykorzystuje Rust i Tauri, a jej rozwój można śledzić w [gałęzi `migration/rust`](https://github.com/3mmajestic/Fala/tree/migration/rust) oraz w [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Wersja v0.2.0 pozostaje dostępna do pobrania do czasu wydania nowej, stabilnej wersji.
 
 > [!CAUTION]
-> **Występuje błąd z którym developer zapoznał się.** Po pobraniu pliku .mp4 film nie wyświetla się i odtwarzacz się crashuje. Zostanie to naprawione kiedy prace nad projektem zostaną wznowione.
+> **Występuje błąd z którym developer zapoznał się.** Po pobraniu pliku .mp4 film nie wyświetla się i odtwarzacz się crashuje. Problem jest uwzględniony w pracach nad wersją Rust; skuteczność poprawki wymaga jeszcze testów odtwarzania.
 
 <div align="center">
 

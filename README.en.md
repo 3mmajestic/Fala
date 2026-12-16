@@ -6,7 +6,7 @@
 
 <div align="center">
 
-![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) [![Version](https://img.shields.io/badge/Version-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) ![Development](https://img.shields.io/badge/Development-Paused-BF8700)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) [![Version](https://img.shields.io/badge/Version-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) [![Development](https://img.shields.io/badge/Development-Rust%20migration-DEA584?logo=rust)](https://github.com/3mmajestic/Fala/pull/1)
 
 **Download a video, save music or extract audio from your own MP4 files.**
 
@@ -17,12 +17,10 @@ Windows 10 and 11 x64  ·  [Polski](README.md) / English
 </div>
 
 > [!NOTE]
-> **Development is temporarily paused.** There is no set date for work to resume. Version v0.2.0 remains available. Changes to third-party services may affect search and downloads over time.
->
-> There are plans to evolve Fala into a more comprehensive music application in the future. For now, these new features will not be implemented.
+> **Fala is currently being rewritten from Python to Rust.** Development has resumed. The new version uses Rust and Tauri, and progress can be followed on the [`migration/rust` branch](https://github.com/3mmajestic/Fala/tree/migration/rust) and in [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Version v0.2.0 remains available until a new stable release is published.
 
 > [!CAUTION]
-> **There is an error that the developer is aware of.** After downloading an .mp4 file, the video fails to display and the player crashes. This will be fixed once work on the project resumes.
+> **There is an error that the developer is aware of.** After downloading an .mp4 file, the video fails to display and the player crashes. The issue is being addressed as part of the Rust migration; playback tests are still needed to verify the fix.
 
 <div align="center">
 
