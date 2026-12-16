@@ -322,12 +322,79 @@ pub fn download_observed(url: &str, output: &Path, profile: &Profile, cancel: &A
     let mut cmd = command("yt-dlp")?;
     fs::create_dir_all(output).map_err(|e| e.to_string())?;
     let output = output.canonicalize().map_err(|e| e.to_string())?;
-    cmd.args(download_args(profile, &output)?).arg("--").arg(url);
-    let raw = run_observed(cmd, cancel, None, notify)?;
-    let paths: Vec<PathBuf> = raw.lines().filter_map(|line| serde_json::from_str::<String>(line).ok())
-        .map(PathBuf::from).filter_map(|p| p.canonicalize().ok())
-        .filter(|p| p.is_file() && p.starts_with(&output)).collect();
-    if paths.is_empty() { Err("noOutput".into()) } else { Ok(paths) }
+    // Keep every intermediate (including metadata and thumbnails) in an
+    // owned per-download directory on the destination filesystem. Only
+    // yt-dlp's reported final files are published. Never sweep user folders.
+    let workspace=tempfile::Builder::new().prefix(".fala-download-").tempdir_in(&output).map_err(|e|e.to_string())?;
+    let staging=workspace.path().canonicalize().map_err(|e|e.to_string())?;
+    cmd.args(download_args(profile, &staging)?).arg("--").arg(url);
+    let raw=run_observed(cmd,cancel,None,notify)?;
+    if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
+    let mut paths=Vec::new();
+    let mut seen=std::collections::HashSet::new();
+    for path in raw.lines().filter_map(|line|serde_json::from_str::<String>(line).ok())
+        .map(PathBuf::from).filter_map(|p|p.canonicalize().ok()){
+        if path.parent()!=Some(staging.as_path())||!path.is_file()||!seen.insert(path.clone()){continue;}
+        paths.push(path);
+    }
+    if paths.is_empty(){return Err("noOutput".into());}
+    let mut published=Vec::new();
+    for path in paths{
+        // Once a complete file has been published, preserve it even if a
+        // later playlist item fails. This avoids deleting valid media.
+        let result=publish_download(&path,&output,cancel);
+        match result{
+            Ok(path)=>published.push(path),
+            Err(e) if published.is_empty()=>return Err(e),
+            Err(_)=>break,
+        }
+    }
+    // TempDir removes only our own workspace after yt-dlp/FFmpeg has stopped.
+    // On power loss or forced termination it can remain; never auto-sweep it.
+    Ok(published)
+}
+
+fn publish_download(source:&Path,folder:&Path,cancel:&AtomicBool)->Result<PathBuf>{
+    let name=source.file_name().ok_or("Missing filename")?;
+    let stem=source.file_stem().ok_or("Missing filename")?.to_string_lossy();
+    let ext=source.extension().map(|e|e.to_string_lossy());
+    for index in 1..=10000{
+        if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
+        let target=if index==1{folder.join(name)}else{
+            let suffix=ext.as_ref().map(|e|format!(".{e}")).unwrap_or_default();
+            folder.join(format!("{stem} ({index}){suffix}"))
+        };
+        match fs::hard_link(source,&target){
+            Ok(())=>return Ok(target),
+            Err(e) if e.kind()==std::io::ErrorKind::AlreadyExists=>continue,
+            Err(_)=>{
+                // Copy only into an exclusively created file (e.g. exFAT).
+                let mut src=fs::File::open(source).map_err(|e|e.to_string())?;
+                match fs::OpenOptions::new().write(true).create_new(true).open(&target){
+                    Ok(mut dst)=>{
+                        let result=(||->Result<()>{
+                            let mut buf=[0u8;65536];
+                            loop{
+                                if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
+                                let n=src.read(&mut buf).map_err(|e|e.to_string())?;
+                                if n==0{break;}
+                                dst.write_all(&buf[..n]).map_err(|e|e.to_string())?;
+                            }
+                            dst.sync_all().map_err(|e|e.to_string())?;
+                            if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
+                            Ok(())
+                        })();
+                        drop(dst);
+                        if let Err(e)=result{let _=fs::remove_file(&target);return Err(e);}
+                        return Ok(target);
+                    }
+                    Err(e) if e.kind()==std::io::ErrorKind::AlreadyExists=>continue,
+                    Err(e)=>return Err(e.to_string()),
+                }
+            }
+        }
+    }
+    Err("Too many existing exports".into())
 }
 
 fn encoder(codec: &str) -> Result<(&'static str, &'static str)> {
@@ -433,6 +500,29 @@ mod tests {
         let running=AtomicBool::new(false);
         assert!(download("https://example.invalid",&out,&profile("invalid"),&running).is_err());
         assert!(!out.exists());
+    }
+    #[test] fn staged_publication_never_overwrites_or_sweeps_user_files(){
+        let d=tempfile::tempdir().unwrap();
+        let existing=d.path().join("song.mp3");
+        let metadata=d.path().join("user.metadata");
+        fs::write(&existing,b"previous").unwrap();
+        fs::write(&metadata,b"keep").unwrap();
+        let workspace=tempfile::Builder::new().prefix(".fala-download-").tempdir_in(d.path()).unwrap();
+        let staging=workspace.path().to_path_buf();
+        let source=staging.join("song.mp3");
+        fs::write(&source,b"new audio").unwrap();
+        fs::write(staging.join("song.metadata"),b"temporary").unwrap();
+        let cancel=AtomicBool::new(false);
+        let path=publish_download(&source,d.path(),&cancel).unwrap();
+        assert_eq!(path,d.path().join("song (2).mp3"));
+        assert_eq!(fs::read(path).unwrap(),b"new audio");
+        cancel.store(true,Ordering::Release);
+        assert_eq!(publish_download(&source,d.path(),&cancel).unwrap_err(),"cancelled");
+        drop(workspace);
+        assert!(!staging.exists());
+        assert_eq!(fs::read(existing).unwrap(),b"previous");
+        assert_eq!(fs::read(metadata).unwrap(),b"keep");
+        assert!(!d.path().join("song (3).mp3").exists());
     }
     #[test] fn output_folder_is_not_an_output_template() {
         let folder=Path::new("100% music");

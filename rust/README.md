@@ -67,3 +67,7 @@ Ciemne tło pozostaje neutralne; wspólna paleta akcentu obejmuje nawigację, za
 ## Stabilizacja przed wydaniem
 
 Wyszukiwanie ma limit 120 s; narzędzia sieciowe mają ograniczone ponowienia i timeout połączenia. Lokalna konwersja wymusza demultiplekser MOV/MP4 oraz protokół file (nie jest to sandbox systemowy). Brak narzędzia, błędy zapisu i inne częste problemy mają czytelne komunikaty PL/EN. CI rozwiązuje jeden Cargo.lock na przebieg, używa go w testach Linux/Windows i w RustSec. Lockfile nadal trzeba przypiąć w repozytorium przed publikacją. Zobacz [checklistę wydania](../docs/Release-checklist.md) i skrypt pomiarów Windows.
+
+## Pliki robocze pobierania
+
+Każde pobieranie korzysta z osobnego katalogu `.fala-download-*` w folderze docelowym. Po zakończeniu lub kontrolowanym anulowaniu usuwany jest wyłącznie ten katalog roboczy, a ukończone pliki są przenoszone bez nadpisywania (kolizje otrzymują numer). Ponowne pobranie zaczyna od początku; nie wznawia częściowych plików po zamknięciu aplikacji. Po awarii systemu lub wymuszonym zakończeniu procesu katalog roboczy może pozostać — nie usuwamy automatycznie cudzych plików ani starych katalogów. Na systemach bez hard linków publikacja korzysta z kopii bez nadpisywania, która nie jest atomowa.

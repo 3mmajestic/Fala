@@ -34,3 +34,9 @@ This measures approximate time until a main-window handle exists (50 ms polling)
 ## Release approval
 
 No stable release until the automated gates and manual checks are reviewed. Keep main unchanged until the maintainer approves merging. Pin the reviewed Cargo.lock in the repository before publishing for reproducibility across CI runs; the shared CI lock artifact currently guarantees consistency within one run only. The preview package still requires separate media tools. This is not an independent security audit.
+
+## Testy autora — 16 grudnia 2026
+
+Autor zgłosił 23/23 zaliczonych testów ręcznych na swoim komputerze (wyszukiwanie YouTube/SoundCloud, MP3/FLAC/MP4 1080p i odtwarzanie, kolejka, konwersja lokalna, ponowne pobieranie, anulowanie, zamykanie podczas pracy, utrata sieci, retry, błędny URL, brak yt-dlp, historia, foldery Unicode i %, logi, język, akcent i zmiana rozmiaru okna). Jedyna uwaga: pozostałości metadata po zamknięciu podczas pobierania. Pomiar orientacyjny autora: 48,4 MB RAM, 0% CPU w spoczynku, uruchomienie poniżej 1 s. Nie jest to pomiar na wielu komputerach ani benchmark obciążenia.
+
+CI dla 29fe1b0: sukces (run 49869845387). Raport RustSec: 0 wykrytych podatności, 6 ostrzeżeń unmaintained (chrono, paste, ttf-parser, zbus_names, zvariant, zvariant_derive); wymagają przeglądu, nie są ignorowane. Paczka: EXE 6 864 384 B, ZIP 3 193 868 B, SHA-256 zgodna. Po zmianie katalogów roboczych ponów testy anulowania i eksportu; powyższe wyniki dotyczą poprzedniego buildu.

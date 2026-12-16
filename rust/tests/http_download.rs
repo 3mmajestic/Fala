@@ -136,6 +136,19 @@ fn http_video_survives_audio_export_and_reports_progress(){
         let video=media::download_observed(&url,&output,&p,&cancel,|status,pct|{if status=="downloading"&&pct.is_some(){observed=true;}}).unwrap();
         p.codec="mp3".into();
         let audio=media::download(&url,&output,&p,&cancel).expect("MP3 download from local fixture");
+        let repeated=media::download(&url,&output,&p,&cancel).expect("Repeated MP3 download");
+        assert_ne!(audio,repeated);
+        assert!(audio[0].is_file());
+        assert!(!std::fs::read_dir(&output).unwrap().any(|e|e.unwrap().file_name().to_string_lossy().starts_with(".fala-download-")));
+        let sentinel=output.join("keep.metadata");
+        std::fs::write(&sentinel,b"user file").unwrap();
+        let stop_download=AtomicBool::new(false);
+        let cancelled=media::download_observed(&url,&output,&p,&stop_download,|status,pct|{
+            if status=="downloading"&&pct.is_some(){stop_download.store(true,Ordering::Release);}
+        });
+        assert_eq!(cancelled.unwrap_err(),"cancelled");
+        assert_eq!(std::fs::read(&sentinel).unwrap(),b"user file");
+        assert!(!std::fs::read_dir(&output).unwrap().any(|e|e.unwrap().file_name().to_string_lossy().starts_with(".fala-download-")));
         assert_eq!(video.len(),1);assert_eq!(audio.len(),1);
         assert!(observed,"expected download progress");
         assert_eq!(std::fs::read(&video[0]).unwrap(),original);
