@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::{
     env, ffi::{OsStr, OsString}, fs, io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf}, process::{Child, Command, Stdio},
-    sync::atomic::{AtomicBool, Ordering}, thread, time::Duration,
+    sync::atomic::{AtomicBool, Ordering}, thread, time::{Duration, Instant},
 };
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -60,12 +60,9 @@ fn executable(name: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-fn command(name: &str) -> Command {
-    // Never use a relative executable or the implicit Windows current-directory search.
-    let path = executable(name).unwrap_or_else(|| {
-        env::current_exe().ok().and_then(|p|p.parent().map(|d|d.join(format!("missing-{name}-tool"))))
-            .unwrap_or_else(|| if cfg!(windows){PathBuf::from(r"C:\\missing-fala-tool")}else{PathBuf::from("/missing-fala-tool")})
-    });
+fn command(name: &str) -> Result<Command> {
+    // Fail closed rather than inventing an executable path or searching the cwd.
+    let path=executable(name).ok_or_else(||format!("toolMissing:{name}"))?;
     let mut cmd = Command::new(path);
     #[cfg(windows)]
     {
@@ -77,7 +74,7 @@ fn command(name: &str) -> Command {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
     }
-    cmd
+    Ok(cmd)
 }
 
 #[cfg(windows)]
@@ -130,8 +127,9 @@ fn terminate_tree(child: &mut Child) {
 }
 
 fn sanitize(message: &str) -> String {
-    let urls = regex::Regex::new(r"(?i)https?://\S+").expect("fixed regex");
-    urls.replace_all(message, "[URL]").chars().take(500).collect()
+    static URLS:std::sync::OnceLock<regex::Regex>=std::sync::OnceLock::new();
+    URLS.get_or_init(||regex::Regex::new(r"(?i)https?://\S+").expect("fixed regex"))
+        .replace_all(message,"[URL]").chars().filter(|c|!c.is_control()).take(500).collect()
 }
 
 fn parse_progress(line: &str) -> Option<(&'static str, Option<u8>)> {
@@ -166,10 +164,10 @@ impl Tail {
 }
 
 fn run(cmd:Command,cancel:&AtomicBool)->Result<String> {
-    run_observed(cmd,cancel,|_,_|{})
+    run_observed(cmd,cancel,None,|_,_|{})
 }
 
-fn run_observed(mut cmd: Command, cancel: &AtomicBool, mut notify:impl FnMut(&str,Option<u8>)) -> Result<String> {
+fn run_observed(mut cmd: Command, cancel: &AtomicBool, timeout:Option<Duration>, mut notify:impl FnMut(&str,Option<u8>)) -> Result<String> {
     if cancel.load(Ordering::Acquire) { return Err("cancelled".into()); }
     let stdout=tempfile::NamedTempFile::new().map_err(|e|e.to_string())?;
     let stderr=tempfile::NamedTempFile::new().map_err(|e|e.to_string())?;
@@ -181,11 +179,13 @@ fn run_observed(mut cmd: Command, cancel: &AtomicBool, mut notify:impl FnMut(&st
     let mut child=cmd.spawn().map_err(|e|format!("Cannot start media tool: {e}"))?;
     #[cfg(windows)]
     let job=Job::attach(&child);
+    let started=Instant::now();
     let mut out_tail=Tail::default();
     let mut err_tail=Tail::default();
     let result=(||->Result<std::process::ExitStatus>{
         loop {
             if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
+            if timeout.is_some_and(|limit|started.elapsed()>=limit){return Err("searchTimeout".into());}
             out_tail.read(&mut out_reader,&mut notify)?;
             err_tail.read(&mut err_reader,&mut notify)?;
             if stdout.as_file().metadata().map_err(|e|e.to_string())?.len()>32*1024*1024 ||
@@ -258,10 +258,10 @@ pub fn duration_label(seconds: Option<f64>) -> String {
 
 pub fn resolve(query: &str, source: &str, cancel: &AtomicBool) -> Result<Vec<Item>> {
     let target = search_target(query, source, 15)?;
-    let mut cmd = command("yt-dlp");
+    let mut cmd = command("yt-dlp")?;
     cmd.args(["--ignore-config","--no-plugin-dirs","--skip-download","--flat-playlist","--dump-single-json",
-        "--no-warnings","--playlist-end","200","--", &target]);
-    let raw = run(cmd, cancel)?;
+        "--no-warnings","--socket-timeout","20","--retries","2","--extractor-retries","2","--playlist-end","200","--", &target]);
+    let raw = run_observed(cmd,cancel,Some(Duration::from_secs(120)),|_,_|{})?;
     let info: Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
     let entries = info.get("entries").and_then(Value::as_array);
     let list: Vec<&Value> = match entries {
@@ -287,9 +287,13 @@ pub fn download_args(profile: &Profile, output: &Path) -> Result<Vec<OsString>> 
         "--progress","--newline","--color","never","--progress-delta","0.3",
         "--progress-template","download:FALA_PROGRESS:%(progress._percent_str)s",
         "--progress-template","postprocess:FALA_PROCESSING",
-        "--print","after_move:%(filepath)j","--no-simulate","-o"]
+        "--socket-timeout","20","--retries","3","--fragment-retries","3",
+        "--print","after_move:%(filepath)j","--no-simulate","-P"]
         .into_iter().map(OsString::from).collect();
-    args.push(output.join(format!("%(title).120s [%(extractor_key)s-%(id)s] [{}].%(ext)s", profile.name())).into_os_string());
+    // A folder may legitimately contain percent signs. Keep it outside the template.
+    args.push(output.as_os_str().to_owned());
+    args.push("-o".into());
+    args.push(format!("%(title).120s [%(extractor_key)s-%(id)s] [{}].%(ext)s",profile.name()).into());
     if !profile.playlist { args.push("--no-playlist".into()); }
     if let Some(dir) = ffmpeg_location() { args.extend([OsString::from("--ffmpeg-location"),dir.into_os_string()]); }
     let mut add = |values: &[&str]| args.extend(values.iter().map(OsString::from));
@@ -312,12 +316,14 @@ pub fn download(url: &str, output: &Path, profile: &Profile, cancel: &AtomicBool
 }
 
 pub fn download_observed(url: &str, output: &Path, profile: &Profile, cancel: &AtomicBool, notify:impl FnMut(&str,Option<u8>)) -> Result<Vec<PathBuf>> {
+    if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
+    profile.validate()?;
     if !is_http(url) && !url.starts_with("ytsearch1:") { return Err("Invalid download target".into()); }
+    let mut cmd = command("yt-dlp")?;
     fs::create_dir_all(output).map_err(|e| e.to_string())?;
     let output = output.canonicalize().map_err(|e| e.to_string())?;
-    let mut cmd = command("yt-dlp");
     cmd.args(download_args(profile, &output)?).arg("--").arg(url);
-    let raw = run_observed(cmd, cancel, notify)?;
+    let raw = run_observed(cmd, cancel, None, notify)?;
     let paths: Vec<PathBuf> = raw.lines().filter_map(|line| serde_json::from_str::<String>(line).ok())
         .map(PathBuf::from).filter_map(|p| p.canonicalize().ok())
         .filter(|p| p.is_file() && p.starts_with(&output)).collect();
@@ -335,16 +341,19 @@ fn encoder(codec: &str) -> Result<(&'static str, &'static str)> {
 }
 
 pub fn convert(source: &Path, folder: &Path, profile: &Profile, cancel: &AtomicBool) -> Result<PathBuf> {
+    if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
     profile.validate()?;
     if !source.is_file() || !source.extension().and_then(OsStr::to_str).is_some_and(|e| e.eq_ignore_ascii_case("mp4")) {
         return Err("Expected an existing MP4 file".into());
     }
     let (encoder, ext) = encoder(&profile.codec)?;
+    let source=source.canonicalize().map_err(|e|e.to_string())?;
+    let mut cmd=command("ffmpeg")?;
     fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let temp = tempfile::tempdir_in(folder).map_err(|e| e.to_string())?;
     let output = temp.path().join(format!("audio.{ext}"));
-    let mut cmd = command("ffmpeg");
-    cmd.args(["-nostdin","-v","error","-i"]).arg(source)
+    // Local MP4 conversion must not open network protocols. This is not a sandbox.
+    cmd.args(["-nostdin","-v","error","-protocol_whitelist","file","-f","mov","-i"]).arg(&source)
         .args(["-map","0:a:0","-vn","-c:a",encoder]);
     if LOSSY.contains(&profile.codec.as_str()) {
         if profile.quality == "0" { cmd.args(["-q:a","0"]); }
@@ -414,6 +423,40 @@ mod tests {
     }
     #[test] fn logs_redact_urls() {
         assert_eq!(sanitize("error https://example.invalid/?token=private"),"error [URL]");
+    }
+    #[test] fn cancellation_and_invalid_profile_do_not_create_output() {
+        let d=tempfile::tempdir().unwrap();
+        let out=d.path().join("not-created");
+        let stopped=AtomicBool::new(true);
+        assert_eq!(download("https://example.invalid",&out,&profile("mp3"),&stopped).unwrap_err(),"cancelled");
+        assert_eq!(convert(&d.path().join("missing.mp4"),&out,&profile("mp3"),&stopped).unwrap_err(),"cancelled");
+        let running=AtomicBool::new(false);
+        assert!(download("https://example.invalid",&out,&profile("invalid"),&running).is_err());
+        assert!(!out.exists());
+    }
+    #[test] fn output_folder_is_not_an_output_template() {
+        let folder=Path::new("100% music");
+        let args=download_args(&profile("mp3"),folder).unwrap();
+        let pos=args.iter().position(|a|a==OsStr::new("-P")).unwrap();
+        assert_eq!(args[pos+1],folder.as_os_str());
+        assert_eq!(args[pos+2],OsStr::new("-o"));
+        assert!(!args[pos+3].to_string_lossy().contains("100% music"));
+    }
+    #[cfg(unix)]
+    #[test] fn process_timeout_and_cancellation_stop_a_running_child(){
+        use std::os::unix::process::CommandExt;
+        let mut cmd=Command::new("sleep");cmd.arg("30").process_group(0);
+        let start=Instant::now();
+        assert_eq!(run_observed(cmd,&AtomicBool::new(false),Some(Duration::from_millis(250)),|_,_|{}).unwrap_err(),"searchTimeout");
+        assert!(start.elapsed()<Duration::from_secs(5));
+        let cancel=AtomicBool::new(false);
+        thread::scope(|scope|{
+            scope.spawn(||{thread::sleep(Duration::from_millis(250));cancel.store(true,Ordering::Release);});
+            let mut cmd=Command::new("sleep");cmd.arg("30").process_group(0);
+            let start=Instant::now();
+            assert_eq!(run(cmd,&cancel).unwrap_err(),"cancelled");
+            assert!(start.elapsed()<Duration::from_secs(5));
+        });
     }
     #[test] fn video_cap_and_codec_preference() {
         let mut p = profile("mp4"); p.height = 1080;

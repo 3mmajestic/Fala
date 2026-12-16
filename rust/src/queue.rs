@@ -69,8 +69,10 @@ fn update(s: &mut Inner, index: usize, status: &str, pct: Option<u8>, detail: &s
     job.status = status.into();
     job.pct = pct;
     job.detail = detail.clone();
-    let title = job.title.clone();
-    if record {event(s,status,&title,&detail,pct);}
+    if record {
+        let title=job.title.clone();
+        event(s,status,&title,&detail,pct);
+    }
 }
 
 impl Default for Queue {
@@ -136,6 +138,8 @@ impl Queue {
         Ok(())
     }
 
+    pub fn is_busy(&self)->bool { self.inner.lock().expect("queue lock").busy }
+
     pub fn snapshot(&self, include_logs: bool) -> Value {
         let s = self.inner.lock().expect("queue lock");
         let mut snapshot = json!({"folder":s.folder,"history":s.history,"jobs":s.jobs,"busy":s.busy,"ffmpeg":s.ffmpeg,"warning":s.warning});
@@ -147,8 +151,10 @@ impl Queue {
         let mut s = self.inner.lock().expect("queue lock");
         if s.busy { return Err("checkQueue".into()); }
         if !folder.is_dir() { return Err("Invalid folder".into()); }
-        s.folder = folder;
+        let folder=folder.canonicalize().map_err(|e|e.to_string())?;
+        let previous=std::mem::replace(&mut s.folder,folder);
         self.save(&mut s);
+        if !s.warning.is_empty(){s.folder=previous;return Err("saveFailed".into());}
         Ok(())
     }
 
@@ -322,6 +328,15 @@ mod tests {
         let queue=Queue::new(file,d.path().into(),true);
         assert_eq!(queue.gui_settings().accent,DEFAULT_ACCENT);
         assert_eq!(queue.gui_settings().language,"en");
+    }
+    #[test]
+    fn failed_settings_write_does_not_replace_active_folder(){
+        let d=tempfile::tempdir().unwrap();
+        let before=d.path().join("before");let after=d.path().join("after");
+        fs::create_dir(&before).unwrap();fs::create_dir(&after).unwrap();
+        let queue=Queue::new(d.path().join("nonexistent-parent").join("state"),before.clone(),true);
+        assert_eq!(queue.set_folder(after).unwrap_err(),"saveFailed");
+        assert_eq!(queue.snapshot(false)["folder"],json!(before));
     }
     #[test]
     fn diagnostic_urls_are_redacted() {

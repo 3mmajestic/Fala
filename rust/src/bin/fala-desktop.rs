@@ -221,6 +221,25 @@ fn nav_button(ui:&mut egui::Ui,page:Page,label:&str,active:bool)->egui::Response
 enum Lang { Pl, En }
 impl Lang {
     fn t<'a>(self, pl: &'a str, en: &'a str) -> &'a str { if self == Self::Pl { pl } else { en } }
+    fn error(self,value:&str)->String{
+        if let Some(tool)=value.strip_prefix("toolMissing:"){
+            return format!("{}: {tool}. {}",self.t("Brak narzędzia","Missing tool"),self.t("Umieść je obok Fala.exe lub dodaj do PATH.","Place it next to Fala.exe or add it to PATH."));
+        }
+        let translated=match value{
+            "checkQueue"=>self.t("Kolejka jest zajęta, nie wybrano plików lub brakuje FFmpeg.","Queue is busy, no files selected, or FFmpeg is missing."),
+            "checkFormat"=>self.t("Ten format nie jest obsługiwany w wybranym trybie.","This format is not supported in the selected mode."),
+            "fileMissing"=>self.t("Plik został przeniesiony lub usunięty.","The file was moved or deleted."),
+            "noOutput"=>self.t("Nie znaleziono pliku wynikowego. Sprawdź logi i ustawienia formatu.","No output file was found. Check the logs and format settings."),
+            "saveFailed"=>self.t("Nie udało się zapisać ustawień. Sprawdź uprawnienia.","Settings could not be saved. Check permissions."),
+            "searchTimeout"=>self.t("Wyszukiwanie przekroczyło 120 s. Sprawdź połączenie i spróbuj ponownie.","Search exceeded 120 s. Check your connection and try again."),
+            "cancelled"=>self.t("Operacja anulowana.","Operation cancelled."),
+            "Empty query"=>self.t("Wpisz tytuł lub adres URL.","Enter a title or URL."),
+            "Expected an existing MP4 file"=>self.t("Wybierz istniejący plik MP4.","Choose an existing MP4 file."),
+            "Invalid folder"=>self.t("Wybrany folder nie istnieje.","The selected folder does not exist."),
+            _=>return value.to_owned(),
+        };
+        translated.into()
+    }
     fn status(self, value: &str) -> &str {
         match value {
             "waiting" => self.t("Oczekuje","Waiting"),
@@ -513,7 +532,7 @@ impl Fala {
                     ui.label(RichText::new(format!("{} · {}",l.status(status),j["codec"].as_str().unwrap_or("").to_uppercase())).color(c));
                     if let Some(p)=j["pct"].as_f64(){progress(ui,(p/100.0) as f32,format!("{p:.0}%"));}
                     else if ["connecting","downloading","processing","converting"].contains(&status){ui.spinner();}
-                    if let Some(detail)=j["detail"].as_str().filter(|s|!s.is_empty()){ui.label(RichText::new(detail).color(MUTED));}
+                    if let Some(detail)=j["detail"].as_str().filter(|s|!s.is_empty()){ui.label(RichText::new(if status=="failed"{l.error(detail)}else{detail.to_owned()}).color(MUTED));}
                 });
             }
         });
@@ -667,7 +686,7 @@ impl eframe::App for Fala {
             });
         });
         egui::TopBottomPanel::bottom("notice").frame(egui::Frame::new().fill(SIDEBAR).inner_margin(egui::Margin::symmetric(18,9))).show(ctx,|ui|{
-            if !self.notice.is_empty(){ui.colored_label(RED,&self.notice);}
+            if !self.notice.is_empty(){ui.colored_label(RED,l.error(&self.notice));}
             if snapshot["warning"]=="saveFailed"{ui.colored_label(RED,l.t("Nie zapisano ustawień","Settings could not be saved"));}
             ui.horizontal_wrapped(|ui|{
                 let label=if busy{l.t("Kolejka aktywna","Queue active")}else if self.search.is_some(){l.t("Wyszukiwanie","Searching")}else{l.t("Gotowa do pracy","Ready")};
@@ -685,7 +704,7 @@ impl eframe::App for Fala {
             for (p,name,count) in [(Page::Search,l.t("Odkrywaj","Discover"),None),(Page::Queue,l.t("Kolejka","Queue"),Some(jobs)),(Page::History,l.t("Historia","History"),Some(history)),(Page::Logs,l.t("Logi","Logs"),None),(Page::Settings,l.t("Ustawienia","Settings"),None)]{
                 let active=self.page==p;
                 let label=if let Some(n)=count{format!("{name}  ·  {n}")}else{name.to_owned()};
-                if nav_button(ui,p,&label,active).clicked(){self.page=p;}
+                if nav_button(ui,p,&label,active).clicked(){self.page=p;ctx.request_repaint();}
             }
             ui.add_space(16.0);
             ui.separator();
