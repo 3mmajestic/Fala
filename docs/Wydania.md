@@ -28,3 +28,5 @@ Przed publikacją sprawdź GUI na Windows 10/11, procenty pobierania, anulowanie
 ## Kontrola przed wydaniem
 
 Workflow udostępnia `build-metrics.json`, `dependency-licenses.json`, drzewo Cargo i wspólny lockfile oraz osobny raport RustSec. Szkic wydania wymaga przejścia testów i audytu. Przejrzyj [checklistę wydania](Release-checklist.md), uzupełnij wymagane informacje licencyjne i przypnij zweryfikowany lockfile przed publikacją.
+
+Paczka testowa zawiera także `third-party/` z zebranymi tekstami licencji oraz `THIRD_PARTY_NOTICES.md`. Wygenerowany pakiet wymaga przeglądu przed publikacją. Nie zastępuje decyzji autora o licencji samej Fali.

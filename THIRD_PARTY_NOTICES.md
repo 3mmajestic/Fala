@@ -31,3 +31,7 @@ Wykaz składników starego wydania: [Fala v0.2.0](docs/releases/v0.2.0-notices.m
 Przed publikacją lub redystrybucją sprawdź licencje i rzeczywisty skład paczki, również zależności przechodnie, oraz dołącz wymagane teksty licencji, informacje o autorach i ewentualny kod źródłowy. Sam wykaz nie jest kompletnym zestawem informacji licencyjnych wydania.
 
 Before publishing or redistributing, verify the actual package contents and licenses, including transitive dependencies, and include all required license texts, copyright notices and corresponding source where applicable. This index is not a complete release license inventory and does not license Fala's own code.
+
+## Candidate notice bundle / Pakiet roboczy
+
+Windows CI collects license and notice files from resolved Cargo package sources into `third-party/` in the preview ZIP, with a machine-readable inventory. Review flags and any missing, nested or unusual notices before redistribution. In particular `epaint_default_fonts` includes OFL-1.1 and Ubuntu-font-1.0 obligations. Fala's own source currently has no repository-level LICENSE; its maintainer must choose the intended terms separately. External media tools are still distributed separately.

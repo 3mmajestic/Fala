@@ -342,12 +342,7 @@ pub fn download_observed(url: &str, output: &Path, profile: &Profile, cancel: &A
     for path in paths{
         // Once a complete file has been published, preserve it even if a
         // later playlist item fails. This avoids deleting valid media.
-        let result=publish_download(&path,&output,cancel);
-        match result{
-            Ok(path)=>published.push(path),
-            Err(e) if published.is_empty()=>return Err(e),
-            Err(_)=>break,
-        }
+        published.push(publish_download(&path,&output,cancel)?);
     }
     // TempDir removes only our own workspace after yt-dlp/FFmpeg has stopped.
     // On power loss or forced termination it can remain; never auto-sweep it.
