@@ -2,9 +2,9 @@ name: Fala Rust preview
 on:
   push:
     branches: ['migration/rust']
-    paths: ['rust/**', 'assets/Fala.ico', 'assets/Fala.png', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', 'docs/Collect-Licenses.ps1', 'THIRD_PARTY_NOTICES.md', '.github/workflows/rust-preview.yml']
+    paths: ['rust/**', 'assets/Fala.ico', 'assets/Fala.png', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', 'docs/Collect-Licenses.ps1', 'docs/Prepare-Notices.ps1', 'docs/licenses/**', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.github/workflows/rust-preview.yml']
   pull_request:
-    paths: ['rust/**', 'assets/Fala.ico', 'assets/Fala.png', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', 'docs/Collect-Licenses.ps1', 'THIRD_PARTY_NOTICES.md', '.github/workflows/rust-preview.yml']
+    paths: ['rust/**', 'assets/Fala.ico', 'assets/Fala.png', 'Build_EXE.bat', 'Start.bat', 'docs/Start.txt', 'docs/Collect-Licenses.ps1', 'docs/Prepare-Notices.ps1', 'docs/licenses/**', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.github/workflows/rust-preview.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -111,6 +111,12 @@ jobs:
           $actual = (Get-FileHash (Join-Path $dir 'yt-dlp.exe') -Algorithm SHA256).Hash
           if ($expected -ne $actual) { throw 'yt-dlp checksum mismatch' }
           $dir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Prepare embedded third-party notices
+        shell: pwsh
+        run: |
+          & ./docs/Prepare-Notices.ps1
+          $bundle = (Resolve-Path rust/target/fala-notices.json).Path
+          "FALA_NOTICE_BUNDLE=$bundle" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - run: cargo +stable test --locked --manifest-path rust/Cargo.toml --features gui
         env:
           FALA_REQUIRE_MEDIA_TESTS: '1'
@@ -118,33 +124,28 @@ jobs:
       - name: Build Windows preview with project script
         shell: cmd
         run: Build_EXE.bat
-      - name: Package preview and calculate SHA-256
+      - name: Prepare standalone EXE and SHA-256
         shell: pwsh
         run: |
-          cargo +stable tree --locked --manifest-path rust/Cargo.toml --features gui --target x86_64-pc-windows-msvc | Set-Content -Encoding utf8 cargo-tree.txt
-          if ($LASTEXITCODE -ne 0) { throw 'Dependency tree failed' }
-          cargo +stable metadata --locked --format-version 1 --manifest-path rust/Cargo.toml --features gui --filter-platform x86_64-pc-windows-msvc | Set-Content -Encoding utf8 cargo-metadata.json
-          if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed' }
-          $metadata = Get-Content -Raw cargo-metadata.json | ConvertFrom-Json
-          & ./docs/Collect-Licenses.ps1 -Destination dist/third-party -MetadataJson cargo-metadata.json
-          Copy-Item THIRD_PARTY_NOTICES.md dist/THIRD_PARTY_NOTICES.md
-          Compress-Archive -Path dist/Fala.exe,dist/Start.txt,dist/THIRD_PARTY_NOTICES.md,dist/third-party -DestinationPath Fala-Windows-x64.zip
-          $hash = (Get-FileHash Fala-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Fala-Windows-x64.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
+          $hash = (Get-FileHash dist/Fala.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Fala.exe" | Set-Content -Encoding ascii SHA256SUMS.txt
           Get-Item dist/Fala.exe | Select-Object Name,Length
-          $resolved = @($metadata.resolve.nodes | ForEach-Object { $_.id })
-          @($metadata.packages | Where-Object { $_.id -in $resolved } | Select-Object name,version,license,license_file,repository | Sort-Object name,version) | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 dependency-licenses.json
-          @{'exe_bytes'=(Get-Item dist/Fala.exe).Length;'zip_bytes'=(Get-Item Fala-Windows-x64.zip).Length;'commit'=$env:GITHUB_SHA} | ConvertTo-Json | Set-Content -Encoding utf8 build-metrics.json
+          @{'exe_bytes'=(Get-Item dist/Fala.exe).Length;'commit'=$env:GITHUB_SHA} | ConvertTo-Json | Set-Content -Encoding utf8 build-metrics.json
       - uses: actions/upload-artifact@v6
         with:
           name: Fala-Rust-preview-Windows-x64
           path: |
-            Fala-Windows-x64.zip
+            dist/Fala.exe
             SHA256SUMS.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Fala-License-review
+          path: |
             rust/Cargo.lock
-            cargo-tree.txt
-            dependency-licenses.json
-            dist/third-party/inventory.json
+            rust/target/fala-cargo-tree.txt
+            rust/target/fala-license-audit/
+            rust/target/fala-notices.json
             build-metrics.json
           if-no-files-found: error
   draft:
@@ -170,7 +171,9 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" >/dev/null 2>&1; then
             echo "Tag already exists"; exit 1
           fi
+          # upload-artifact preserves dist/ when files have different parents.
+          if [ -f dist/Fala.exe ]; then mv dist/Fala.exe Fala.exe; fi
           sha256sum --check SHA256SUMS.txt
-          gh release create "$VERSION" Fala-Windows-x64.zip SHA256SUMS.txt \
+          gh release create "$VERSION" Fala.exe SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
-            --title "Fala $VERSION (Rust preview)" --notes "Native Rust preview. Manual validation and license review required before publication."
+            --title "Fala $VERSION (Rust preview)" --notes "Native Rust preview. License notices are available offline in Settings / About. Install yt-dlp, FFmpeg and FFprobe separately from their official sources. Manual license review required before publication."

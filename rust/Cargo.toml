@@ -2,6 +2,7 @@
 name = "fala"
 version = "0.3.0-alpha.2"
 edition = "2021"
+license = "MIT"
 publish = false
 default-run = "fala"
 

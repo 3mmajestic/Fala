@@ -30,3 +30,7 @@ Przed publikacją sprawdź GUI na Windows 10/11, procenty pobierania, anulowanie
 Workflow udostępnia `build-metrics.json`, `dependency-licenses.json`, drzewo Cargo i wspólny lockfile oraz osobny raport RustSec. Szkic wydania wymaga przejścia testów i audytu. Przejrzyj [checklistę wydania](Release-checklist.md), uzupełnij wymagane informacje licencyjne i przypnij zweryfikowany lockfile przed publikacją.
 
 Paczka testowa zawiera także `third-party/` z zebranymi tekstami licencji oraz `THIRD_PARTY_NOTICES.md`. Wygenerowany pakiet wymaga przeglądu przed publikacją. Nie zastępuje decyzji autora o licencji samej Fali.
+
+## Samodzielny EXE (nowy format testowy)
+
+Najnowszy artefakt Fala-Rust-preview-Windows-x64 zawiera Fala.exe i SHA256SUMS.txt. Suma dotyczy EXE, nie starszego ZIP. Uruchom `(Get-FileHash .\Fala.exe -Algorithm SHA256).Hash` i porównaj z SHA256SUMS.txt. Narzędzia zewnętrzne są nadal instalowane oddzielnie. Pełne zebrane informacje licencyjne są osadzone w ustawieniach → O programie → Licencje i autorzy; pliki kontrolne dla autora pozostają w osobnym artefakcie Fala-License-review. Nie publikuj przed weryfikacją brakujących informacji.

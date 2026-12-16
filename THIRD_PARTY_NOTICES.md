@@ -34,4 +34,6 @@ Before publishing or redistributing, verify the actual package contents and lice
 
 ## Candidate notice bundle / Pakiet roboczy
 
-Windows CI collects license and notice files from resolved Cargo package sources into `third-party/` in the preview ZIP, with a machine-readable inventory. Review flags and any missing, nested or unusual notices before redistribution. In particular `epaint_default_fonts` includes OFL-1.1 and Ubuntu-font-1.0 obligations. Fala's own source currently has no repository-level LICENSE; its maintainer must choose the intended terms separately. External media tools are still distributed separately.
+Windows CI collects license and notice files from resolved Cargo package sources into `third-party/` in the preview ZIP, with a machine-readable inventory. Review flags and any missing, nested or unusual notices before redistribution. In particular `epaint_default_fonts` includes OFL-1.1 and Ubuntu-font-1.0 obligations. Fala's own source is licensed under MIT (see LICENSE). External media tools are still distributed separately.
+
+The Windows preview now embeds the collected notice texts in Fala.exe (Settings → About → Licenses & credits). The separate Fala-License-review CI artifact retains the source notices and inventory for review. The standalone EXE is a candidate distribution until missing source notices and all applicable obligations are reviewed. The egui 0.31.1 root license texts and emoji font notice are taken from the exact upstream release under docs/licenses/egui-0.31.1.

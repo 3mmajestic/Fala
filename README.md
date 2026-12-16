@@ -116,3 +116,7 @@ Dziękuję za zainteresowanie!
 MOST to rozwijana aplikacja do szyfrowanego przesyłania plików w sieci lokalnej.
 
 **[Odwiedź stronę MOST](https://3mmajestic.github.io/MOST-Website/)** · [Wypróbuj interaktywne demo](https://3mmajestic.github.io/MOST-Website/demo/)
+
+## Licencja
+
+Kod Fali udostępniany jest na licencji [MIT](LICENSE). Komponenty zewnętrzne mają własne licencje, dostępne w ustawieniach wersji Rust (O programie → Licencje i autorzy). Wydanie testowe dostarcza Fala.exe z sumą SHA-256; yt-dlp, FFmpeg i FFprobe należy zainstalować osobno.

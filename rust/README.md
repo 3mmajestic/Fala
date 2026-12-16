@@ -71,3 +71,7 @@ Wyszukiwanie ma limit 120 s; narzędzia sieciowe mają ograniczone ponowienia i 
 ## Pliki robocze pobierania
 
 Każde pobieranie korzysta z osobnego katalogu `.fala-download-*` w folderze docelowym. Po zakończeniu lub kontrolowanym anulowaniu usuwany jest wyłącznie ten katalog roboczy, a ukończone pliki są przenoszone bez nadpisywania (kolizje otrzymują numer). Ponowne pobranie zaczyna od początku; nie wznawia częściowych plików po zamknięciu aplikacji. Po awarii systemu lub wymuszonym zakończeniu procesu katalog roboczy może pozostać — nie usuwamy automatycznie cudzych plików ani starych katalogów. Na systemach bez hard linków publikacja korzysta z kopii bez nadpisywania, która nie jest atomowa.
+
+## Licencja i pojedynczy EXE
+
+Kod Fali: MIT (../LICENSE). Build_EXE.bat przygotowuje informacje o licencjach z rzeczywistych zależności Cargo i osadza je w pliku Fala.exe. W ustawieniach → O programie → Licencje i autorzy można czytać, wyszukiwać i kopiować teksty bez internetu. Zwykły `cargo run --features gui --bin fala-desktop` bez wygenerowanego pakietu jest buildem deweloperskim i pokazuje jedynie licencję Fali oraz roboczy indeks. CI udostępnia sam EXE z SHA-256 oraz osobny artefakt audytowy. yt-dlp, FFmpeg i FFprobe nadal wymagają osobnej instalacji. Wymagana końcowa weryfikacja licencji zależności przed dystrybucją.

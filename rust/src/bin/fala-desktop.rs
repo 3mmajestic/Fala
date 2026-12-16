@@ -150,7 +150,7 @@ fn count_label(ui: &mut egui::Ui, value: usize, label: &str, color: Color32) {
     });
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Page { Search, Queue, History, Logs, Settings }
+enum Page { Search, Queue, History, Logs, Settings, Licenses }
 
 // Use the same centered allocation for enabled and disabled buttons.
 fn centered_button(ui: &mut egui::Ui, enabled: bool, label: &str) -> egui::Response {
@@ -204,7 +204,7 @@ fn nav_button(ui:&mut egui::Ui,page:Page,label:&str,active:bool)->egui::Response
             painter.line_segment([p(-2.0,0.0),p(-5.0,2.5)],stroke);
             painter.line_segment([p(0.0,3.0),p(5.0,3.0)],stroke);
         }
-        Page::Settings=>{
+        Page::Settings|Page::Licenses=>{
             for (y,x) in [(-5.0,-2.0),(0.0,3.0),(5.0,-3.0)]{
                 painter.line_segment([p(-7.0,y),p(7.0,y)],stroke);
                 painter.circle_filled(p(x,y),2.5,fill);
@@ -258,6 +258,23 @@ impl Lang {
     }
 }
 
+const OWN_LICENSE:&str=include_str!("../../../LICENSE");
+const NOTICE_JSON:&str=include_str!(concat!(env!("OUT_DIR"),"/fala-notices.json"));
+
+#[derive(serde::Deserialize)]
+struct LicenseEntry{
+    name:String,
+    version:String,
+    license:String,
+    repository:Option<String>,
+    text:String,
+    needs_review:bool,
+}
+fn license_entries()->&'static [LicenseEntry]{
+    static ENTRIES:std::sync::OnceLock<Vec<LicenseEntry>>=std::sync::OnceLock::new();
+    ENTRIES.get_or_init(||serde_json::from_str(NOTICE_JSON).expect("Generated license bundle")).as_slice()
+}
+
 struct Search {
     receiver: Receiver<Result<Vec<Item>>>,
     cancel: Arc<AtomicBool>,
@@ -278,6 +295,8 @@ struct Fala {
     lang: Lang,
     theme_rgb: [u8;3],
     saved_gui: GuiSettings,
+    license_query:String,
+    license_selected:usize,
     search: Option<Search>,
     notice: String,
     closing: bool,
@@ -327,7 +346,7 @@ impl Fala {
         let ffmpeg = queue.snapshot(false)["ffmpeg"].as_bool().unwrap_or(false);
         Self {queue,query:String::new(),source:"youtube",items:vec![],selected:vec![],local:false,
             codec:"mp3".into(),quality:"320".into(),height:1080,tags:true,page:Page::Search,
-            lang,theme_rgb,saved_gui,search:None,notice:String::new(),closing:false,ffmpeg,logo}
+            lang,theme_rgb,saved_gui,license_query:String::new(),license_selected:0,search:None,notice:String::new(),closing:false,ffmpeg,logo}
     }
     fn set_items(&mut self, items: Vec<Item>, local: bool) {
         self.queue.set_items(items.clone(),local);
@@ -636,6 +655,79 @@ impl Fala {
             ui.label(RichText::new(concat!("Fala ",env!("CARGO_PKG_VERSION"))).strong());
             ui.label(l.t("Downloader i konwerter multimediów · 3mmajestic","Media downloader and converter · 3mmajestic"));
             ui.label(RichText::new(l.t("Rust / egui · Bez odtwarzacza, kont i telemetrii Fali.","Rust / egui · No player, account or Fala telemetry.")).color(MUTED));
+            ui.label(RichText::new(l.t("Licencja Fali: MIT","Fala license: MIT")).color(accent(ui)));
+            if action_button(ui,l.t("Licencje i autorzy","Licenses & credits"),true,false).clicked(){
+                self.page=Page::Licenses;
+                ui.ctx().request_repaint();
+            }
+        });
+    }
+
+    fn licenses_ui(&mut self,ui:&mut egui::Ui){
+        let l=self.lang;
+        if ui.button(l.t("Wróć do ustawień","Back to settings")).clicked(){
+            self.page=Page::Settings;
+            ui.ctx().request_repaint();
+        }
+        heading(ui,l.t("Licencje i autorzy","Licenses & credits"),l.t("Informacje dostępne lokalnie, bez połączenia z internetem.","Available offline, without an internet connection."));
+        let entries=license_entries();
+        surface(SURFACE).show(ui,|ui|{
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new("Fala · MIT").size(18.0).strong());
+            ui.label("Copyright (c) 2026 3mmajestic");
+            if ui.button(l.t("Kopiuj licencję MIT","Copy MIT license")).clicked(){ui.ctx().copy_text(OWN_LICENSE.to_owned());}
+            egui::CollapsingHeader::new(l.t("Pełny tekst licencji Fali","Full Fala license text")).default_open(false).show(ui,|ui|{
+                ui.add(egui::Label::new(OWN_LICENSE).selectable(true).wrap());
+            });
+        });
+        surface(SURFACE).show(ui,|ui|{
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new(l.t("Komponenty zewnętrzne","Third-party components")).size(18.0).strong());
+            if entries.is_empty(){
+                ui.label(l.t("Kompilacja deweloperska bez wygenerowanego wykazu. Użyj Build_EXE.bat, aby osadzić teksty licencji.","Development build without a generated inventory. Use Build_EXE.bat to embed notices."));
+                ui.label(include_str!("../../../THIRD_PARTY_NOTICES.md"));
+                return;
+            }
+            ui.label(format!("{}: {}",l.t("Komponenty","Components"),entries.len()));
+            let missing=entries.iter().filter(|e|e.needs_review).count();
+            if missing>0{
+                ui.colored_label(MUTED,format!("{}: {missing}",l.t("Wpisy wymagające weryfikacji licencyjnej","Entries requiring license review")));
+            }
+            ui.add(egui::TextEdit::singleline(&mut self.license_query)
+                .margin(egui::Margin::symmetric(12,8))
+                .hint_text(l.t("Szukaj nazwy lub licencji","Search name or license"))
+                .desired_width(ui.available_width()));
+            let query=self.license_query.trim().to_lowercase();
+            let matches:Vec<usize>=entries.iter().enumerate().filter(|(_,e)|
+                query.is_empty()||e.name.to_lowercase().contains(&query)||e.license.to_lowercase().contains(&query)).map(|(i,_)|i).collect();
+            if matches.is_empty(){
+                ui.label(l.t("Brak wyników.","No results."));
+                return;
+            }
+            if !matches.contains(&self.license_selected){self.license_selected=matches[0];}
+            egui::ComboBox::from_id_salt("license_component").width(ui.available_width().min(460.0))
+                .selected_text(format!("{} {}",entries[self.license_selected].name,entries[self.license_selected].version))
+                .show_ui(ui,|ui|{
+                    for i in matches{
+                        let e=&entries[i];
+                        ui.selectable_value(&mut self.license_selected,i,format!("{} {}",e.name,e.version));
+                    }
+                });
+            let e=&entries[self.license_selected];
+            ui.separator();
+            ui.label(RichText::new(&e.license).strong().color(accent(ui)));
+            if let Some(url)=&e.repository{ui.add(egui::Label::new(url).selectable(true).wrap());}
+            if e.needs_review{ui.label(RichText::new(l.t("Brakuje pełnych informacji w źródłowej paczce lub wymagają sprawdzenia.","The source package lacks complete notices or requires review.")).color(MUTED));}
+            if ui.button(l.t("Kopiuj tekst licencji","Copy license text")).clicked(){ui.ctx().copy_text(e.text.clone());}
+            ui.add(egui::Label::new(&e.text).selectable(true).wrap());
+        });
+        surface(SURFACE).show(ui,|ui|{
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new(l.t("Narzędzia instalowane osobno","Separately installed tools")).size(18.0).strong());
+            ui.label(l.t("Nie są dołączone do Fala.exe. Obowiązują ich własne licencje i warunki dystrybucji.","Not bundled in Fala.exe. Their own licenses and distribution terms apply."));
+            ui.hyperlink_to("yt-dlp","https://github.com/yt-dlp/yt-dlp#licensing");
+            ui.hyperlink_to("FFmpeg / FFprobe","https://ffmpeg.org/legal.html");
+            ui.hyperlink_to("Deno (optional)","https://github.com/denoland/deno/blob/main/LICENSE.md");
         });
     }
 
@@ -702,7 +794,7 @@ impl eframe::App for Fala {
             let jobs=snapshot["jobs"].as_array().map_or(0,Vec::len);
             let history=snapshot["history"].as_array().map_or(0,Vec::len);
             for (p,name,count) in [(Page::Search,l.t("Odkrywaj","Discover"),None),(Page::Queue,l.t("Kolejka","Queue"),Some(jobs)),(Page::History,l.t("Historia","History"),Some(history)),(Page::Logs,l.t("Logi","Logs"),None),(Page::Settings,l.t("Ustawienia","Settings"),None)]{
-                let active=self.page==p;
+                let active=self.page==p||(self.page==Page::Licenses&&p==Page::Settings);
                 let label=if let Some(n)=count{format!("{name}  ·  {n}")}else{name.to_owned()};
                 if nav_button(ui,p,&label,active).clicked(){self.page=p;ctx.request_repaint();}
             }
@@ -724,7 +816,7 @@ impl eframe::App for Fala {
         });
         egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(20))).show(ctx,|ui|{
             let page=self.page;
-            let scroll_id=match page{Page::Search=>"discover",Page::Queue=>"queue",Page::History=>"history",Page::Logs=>"logs",Page::Settings=>"settings"};
+            let scroll_id=match page{Page::Search=>"discover",Page::Queue=>"queue",Page::History=>"history",Page::Logs=>"logs",Page::Settings=>"settings",Page::Licenses=>"licenses"};
             egui::ScrollArea::vertical().id_salt(scroll_id).auto_shrink([false,false])
                 .stick_to_bottom(page==Page::Logs).show(ui,|ui|{
                     let width=ui.available_width().min(1000.0);
@@ -733,7 +825,7 @@ impl eframe::App for Fala {
                             ui.set_width(width);
                             match page{
                                 Page::Search=>self.search_ui(ui,busy),Page::Queue=>self.queue_ui(ui,&snapshot,busy),
-                                Page::History=>self.history_ui(ui,&snapshot),Page::Logs=>self.logs_ui(ui,&snapshot),Page::Settings=>self.settings_ui(ui,busy),
+                                Page::History=>self.history_ui(ui,&snapshot),Page::Logs=>self.logs_ui(ui,&snapshot),Page::Settings=>self.settings_ui(ui,busy),Page::Licenses=>self.licenses_ui(ui),
                             }
                             ui.add_space(12.0);
                         });
@@ -766,6 +858,18 @@ fn main()->eframe::Result<()>{
 #[cfg(test)]
 mod theme_tests{
     use super::*;
+    #[test]
+    fn embedded_notices_parse_and_include_fonts_when_generated(){
+        assert!(OWN_LICENSE.contains("Copyright (c) 2026 3mmajestic"));
+        let entries=license_entries();
+        if option_env!("FALA_NOTICE_BUNDLE").is_some(){
+            assert!(!entries.is_empty());
+            let fonts=entries.iter().find(|e|e.name=="epaint_default_fonts").expect("font notices");
+            assert!(fonts.text.contains("OFL"));
+            assert!(fonts.text.contains("UFL"));
+            assert!(fonts.text.contains("emoji-icon-font-mit-license"));
+        }
+    }
     #[test]
     fn settings_actions_use_equal_dimensions(){
         let ctx=egui::Context::default();

@@ -1,14 +1,26 @@
 param(
     [Parameter(Mandatory=$true)][string]$Destination,
-    [Parameter(Mandatory=$true)][string]$MetadataJson
+    [Parameter(Mandatory=$true)][string]$MetadataJson,
+    [string]$TreeFile,
+    [string]$EmbeddedJson
 )
 $ErrorActionPreference='Stop'
 $metadata=Get-Content -LiteralPath $MetadataJson -Raw | ConvertFrom-Json
 $resolved=@($metadata.resolve.nodes | ForEach-Object { $_.id })
 $packages=@($metadata.packages | Where-Object { $_.id -in $resolved } | Sort-Object name,version)
+if ($TreeFile) {
+    $used=@{}
+    foreach ($line in (Get-Content -LiteralPath $TreeFile)) {
+        if ($line -match '^([^ ]+) v([^ ]+)') { $used["$($Matches[1])@$($Matches[2])"]=$true }
+    }
+    $packages=@($packages | Where-Object { $used.ContainsKey("$($_.name)@$($_.version)") })
+    if ($packages.Count -lt 2) { throw 'Dependency tree did not match resolved packages' }
+}
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 $dest=(Resolve-Path -LiteralPath $Destination).Path
 $inventory=@()
+$embedded=@()
+$eguiNames=@('ecolor','eframe','egui','egui_glow','egui-wgpu','egui-winit','emath','epaint','epaint_default_fonts')
 foreach ($pkg in $packages) {
     # The application itself is not a third-party dependency.
     if (-not $pkg.source) { continue }
@@ -17,14 +29,17 @@ foreach ($pkg in $packages) {
     $found=@()
     $files=@(Get-ChildItem -LiteralPath $root -File -Recurse -Force | Where-Object {
         $_.Name -match '^(LICENSE|LICENCE|COPYING|COPYRIGHT|NOTICE|OFL|UFL|UNLICENSE|AUTHORS)([._-].*)?$' -or
-        $_.Name -match '^(Ubuntu|SIL|Open.Font).*(license|licence|OFL|UFL)'
+        $_.Name -match '^(Ubuntu|SIL|Open.Font).*(license|licence|OFL|UFL)' -or
+        $_.Name -match '[-_. ](license|licence|copyright|notice)([._-].*)?$'
     })
     if ($pkg.license_file) {
         $explicit=Join-Path $root $pkg.license_file
         if (Test-Path -LiteralPath $explicit -PathType Leaf) { $files+=Get-Item -LiteralPath $explicit }
     }
     foreach ($file in ($files | Sort-Object FullName -Unique)) {
-        $relative=[System.IO.Path]::GetRelativePath($root,$file.FullName)
+        $prefix=$root.TrimEnd([char[]]@('\','/'))+[System.IO.Path]::DirectorySeparatorChar
+        if (-not $file.FullName.StartsWith($prefix,[System.StringComparison]::OrdinalIgnoreCase)) { throw "License path outside package: $($pkg.name)" }
+        $relative=$file.FullName.Substring($prefix.Length)
         if ($relative -eq '..' -or $relative.StartsWith('..\') -or [System.IO.Path]::IsPathRooted($relative)) {
             throw "License path outside package: $($pkg.name)"
         }
@@ -33,12 +48,40 @@ foreach ($pkg in $packages) {
         Copy-Item -LiteralPath $file.FullName -Destination $target -Force
         $found+=$relative
     }
+    if ($pkg.version -eq '0.31.1' -and $pkg.name -in $eguiNames) {
+        $supplement=Join-Path $PSScriptRoot 'licenses/egui-0.31.1'
+        $names=@('LICENSE-MIT','LICENSE-APACHE','SOURCE.md')
+        if ($pkg.name -eq 'epaint_default_fonts') { $names+='emoji-icon-font-mit-license.txt' }
+        foreach ($name in $names) {
+            $relative=Join-Path 'upstream' $name
+            $target=Join-Path $packageDir $relative
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+            Copy-Item -LiteralPath (Join-Path $supplement $name) -Destination $target -Force
+            $found+=$relative
+        }
+    }
+    $needsReview=($found.Count -eq 0 -or -not $pkg.license)
+    $textParts=@("Package: $($pkg.name) $($pkg.version)","License: $($pkg.license)","Source: $($pkg.repository)")
+    foreach ($file in $found) {
+        $textParts+=("---- "+$file+" ----")
+        $textParts+=(Get-Content -LiteralPath (Join-Path $packageDir $file) -Raw -Encoding utf8)
+    }
+    if ($needsReview) { $textParts+='Full source notices require manual verification; this entry is not a complete license text.' }
+    $embedded+=[pscustomobject]@{
+        name=$pkg.name;version=$pkg.version;license=[string]$pkg.license;repository=$pkg.repository
+        text=($textParts -join "`n`n");needs_review=$needsReview
+    }
     $inventory+=[pscustomobject]@{
         name=$pkg.name;version=$pkg.version;license=$pkg.license;repository=$pkg.repository
-        notice_files=@($found);needs_review=($found.Count -eq 0 -or -not $pkg.license)
+        notice_files=@($found);needs_review=$needsReview
     }
 }
 ConvertTo-Json -InputObject @($inventory) -Depth 5 | Set-Content -LiteralPath (Join-Path $dest 'inventory.json') -Encoding utf8
+if ($EmbeddedJson) {
+    if ($embedded.Count -eq 0) { throw 'No notices collected' }
+    $json=ConvertTo-Json -InputObject @($embedded) -Depth 5 -Compress
+    [System.IO.File]::WriteAllText($EmbeddedJson,$json,(New-Object System.Text.UTF8Encoding($false)))
+}
 $missing=@($inventory | Where-Object needs_review)
 if ($missing.Count -gt 0) {
     Write-Warning ("Packages requiring manual license review: "+(($missing | ForEach-Object {"$($_.name) $($_.version)"}) -join ', '))

@@ -116,3 +116,7 @@ Thank you for your interest!
 MOST is an app in development for encrypted file sharing over a local network.
 
 **[Visit the MOST website](https://3mmajestic.github.io/MOST-Website/)** · [Try the interactive demo](https://3mmajestic.github.io/MOST-Website/demo/)
+
+## License
+
+Fala's own code is licensed under [MIT](LICENSE). Third-party components retain their own licenses, available in the Rust UI (Settings → About → Licenses & credits). The preview supplies Fala.exe and its SHA-256 checksum; install yt-dlp, FFmpeg and FFprobe separately.
