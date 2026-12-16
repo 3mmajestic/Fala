@@ -15,7 +15,7 @@ Po rozpakowaniu otwórz `Start.txt`. Stabilne wydania Python korzystają z osobn
 
 ## Budowanie wersji testowej Rust
 
-W [Fala Rust preview](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml) wybierz **Run workflow** i gałąź **migration/rust**. Po zielonej kompilacji pobierz artefakt **Fala-Rust-preview-Windows-x64**. Zawiera `fala-desktop.exe`; osobno przygotuj yt-dlp, FFmpeg i FFprobe zgodnie z [instrukcją](Start.txt).
+W [Fala Rust preview](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml) wybierz **Run workflow** i gałąź **migration/rust**. Po zielonej kompilacji pobierz artefakt **Fala-Rust-preview-Windows-x64**. Zawiera `Fala.exe` i `Start.txt`; osobno przygotuj yt-dlp, FFmpeg i FFprobe zgodnie z [instrukcją](Start.txt).
 
 Lokalnie uruchom `Build_EXE.bat`. Wynikiem jest `dist/Fala.exe` i instrukcja Start.txt. Workflow sprawdza testy Rust i buduje wersję GUI dla Windows. Testy ręczne na Windows 10/11 nadal są potrzebne.
 

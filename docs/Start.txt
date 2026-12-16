@@ -1,6 +1,6 @@
 FALA RUST / Windows x64 / wersja testowa
 
-1. Umieść Fala.exe w wybranym folderze (artefakt CI może nazywać się fala-desktop.exe).
+1. Umieść Fala.exe w wybranym folderze.
 2. Pobierz samodzielny yt-dlp.exe z https://github.com/yt-dlp/yt-dlp/releases
    oraz ffmpeg.exe i ffprobe.exe z https://ffmpeg.org/download.html#build-windows
    i umieść je obok aplikacji lub w PATH. Niektóre źródła wymagają też Deno.
@@ -12,7 +12,7 @@ i kliknij Pobierz. Wybierz MP4 umożliwia lokalną konwersję.
 
 ENGLISH / Windows x64 / preview
 
-1. Put Fala.exe (or fala-desktop.exe from CI) in a folder of your choice.
+1. Put Fala.exe in a folder of your choice.
 2. Place standalone yt-dlp.exe, ffmpeg.exe and ffprobe.exe next to the app
    or on PATH. Download them from the official links above. Some sources
    also require Deno.
