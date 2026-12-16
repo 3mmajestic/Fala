@@ -118,7 +118,8 @@ fn nav_button(ui:&mut egui::Ui,page:Page,label:&str,active:bool)->egui::Response
         }
     }
     painter.text(egui::pos2(rect.left()+37.0,rect.center().y),egui::Align2::LEFT_CENTER,label,egui::FontId::proportional(14.0),if active{TEXT}else{MUTED});
-    response.widget_info(||egui::WidgetInfo::labeled(egui::WidgetType::Button,true,label))
+    response.widget_info(||egui::WidgetInfo::labeled(egui::WidgetType::Button,true,label));
+    response
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
