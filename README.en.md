@@ -6,21 +6,18 @@
 
 <div align="center">
 
-![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust) ![egui](https://img.shields.io/badge/GUI-egui%20%2F%20eframe-8250DF) [![Version](https://img.shields.io/badge/Version-v0.2.0-8250DF)](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) [![Development](https://img.shields.io/badge/Development-Rust%20migration-DEA584?logo=rust)](https://github.com/3mmajestic/Fala/pull/1)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust) ![egui](https://img.shields.io/badge/GUI-egui%20%2F%20eframe-8250DF) ![Source](https://img.shields.io/badge/Source-v0.3.0-8250DF) [![MIT](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE)
 
 **Download a video, save music or extract audio from your own MP4 files.**
 
 Windows 10 and 11 x64  ·  [Polski](README.md) / English
 
-**[Download Fala v0.2.0 for Windows](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/Fala-Windows-x64.zip)**  ·  [Release notes](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0)  ·  [SHA-256](https://github.com/3mmajestic/Fala/releases/download/v0.2.0/SHA256SUMS.txt)
+**[Download Fala — Windows releases](https://github.com/3mmajestic/Fala/releases)** · [Setup and SHA-256](docs/Wydania.md)
 
 </div>
 
 > [!NOTE]
-> **Fala is currently being rewritten from Python to Rust.** Development has resumed. The new version uses Rust and a native egui interface, and progress can be followed on the [`migration/rust` branch](https://github.com/3mmajestic/Fala/tree/migration/rust) and in [Pull Request #1](https://github.com/3mmajestic/Fala/pull/1). Version v0.2.0 remains available until a new stable release is published.
-
-> [!CAUTION]
-> **The previous v0.2.0 release had an MP4 playback issue.** Maintainer testing of the Rust version, including downloaded MP4 playback, succeeded. The v0.3.0-rc.1 candidate is being prepared on the migration branch.
+> **The migration from Python to Rust is complete.** The v0.3.0 source uses native egui and the MIT license. Published builds are available under [Releases](https://github.com/3mmajestic/Fala/releases); if v0.3.0 is not listed yet, release approval is pending. The previous v0.2.0 release remains in the history.
 
 <div align="center">
 
@@ -36,11 +33,12 @@ Paste a link, search YouTube or SoundCloud, or choose a file from your computer.
 
 ## Quick start
 
-The steps below apply to the stable v0.2.0 release. The Rust preview does not require WebView2; see the [preview guide](rust/README.md).
+These steps apply to Fala v0.3.0 (Rust). No separate Python installation or WebView2 is required.
 
-1. Download [Fala v0.2.0](https://github.com/3mmajestic/Fala/releases/tag/v0.2.0) and extract the entire ZIP.
-2. Set up [FFmpeg and FFprobe](https://ffmpeg.org/download.html#build-windows) — place both EXE files next to Fala.exe or on PATH.
-3. Open Fala.exe, select a language and output folder. Install [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if needed.
+1. Download `Fala.exe` from the v0.3.0 release once it is available under [Releases](https://github.com/3mmajestic/Fala/releases). Optionally verify its SHA-256.
+2. Download standalone [yt-dlp.exe](https://github.com/yt-dlp/yt-dlp/releases) and [FFmpeg and FFprobe](https://ffmpeg.org/download.html#build-windows) from their official sources. Place them next to Fala.exe or on PATH. Some sources also require [Deno](https://deno.com/).
+3. Launch Fala.exe and select your language and output folder. Component licenses are available offline under Settings → About → Licenses & credits.
+
 
 ## Project direction
 
@@ -85,7 +83,7 @@ Only download material you have permission to use. Follow applicable law and the
 
 [Third-party components](THIRD_PARTY_NOTICES.md)
 
-Copyright © 2026 3mmajestic (original code and materials). Public inspection does not grant general redistribution permission.
+Copyright © 2026 3mmajestic. Fala's code is available under the [MIT license](LICENSE); third-party components retain their own licenses.
 
 [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
@@ -97,7 +95,7 @@ Copyright © 2026 3mmajestic (original code and materials). Public inspection do
 
 ## For developers
 
-This branch contains the Rust + egui development version (v0.3.0-alpha.2). Install Rust (rustup), Microsoft C++ Build Tools and the standalone `yt-dlp.exe`, `ffmpeg.exe` and `ffprobe.exe` tools (on PATH or in the project directory). Run `Start.bat` from source or `Build_EXE.bat` to build the EXE in `dist/`. Tests: `cargo test --manifest-path rust/Cargo.toml`.
+Fala v0.3.0 uses Rust + egui. Install Rust (rustup), Microsoft C++ Build Tools and the standalone `yt-dlp.exe`, `ffmpeg.exe` and `ffprobe.exe` tools (on PATH or in the project directory). Run `Start.bat` from source or `Build_EXE.bat` to build the EXE in `dist/`. Tests: `cargo test --locked --manifest-path rust/Cargo.toml`.
 
 [Migration details and CLI](rust/README.md) · [Rust preview builds](https://github.com/3mmajestic/Fala/actions/workflows/rust-preview.yml)
 
@@ -119,8 +117,8 @@ MOST is an app in development for encrypted file sharing over a local network.
 
 ## License
 
-Fala's own code is licensed under [MIT](LICENSE). Third-party components retain their own licenses, available in the Rust UI (Settings → About → Licenses & credits). The preview supplies Fala.exe and its SHA-256 checksum; install yt-dlp, FFmpeg and FFprobe separately.
+Fala's own code is licensed under [MIT](LICENSE). Third-party components retain their own licenses, available in the Rust UI (Settings → About → Licenses & credits). The Rust release supplies Fala.exe and its SHA-256 checksum; install yt-dlp, FFmpeg and FFprobe separately.
 
-## Release candidate
+## Release verification
 
-Fala v0.3.0-rc.1 is being prepared on `migration/rust`. The maintainer passed 38/38 reported checks on earlier Rust builds. Final CI and license review are still required; no release has been published yet.
+38/38 reported manual checks on Rust builds passed. RC1 passed CI and dependencies are pinned in Cargo.lock. See the [v0.3.0 release notes](docs/releases/v0.3.0.md) and [checklist](docs/Release-checklist.md).

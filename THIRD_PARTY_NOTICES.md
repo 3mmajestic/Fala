@@ -39,3 +39,7 @@ Windows CI collects license and notice files from resolved Cargo package sources
 The Windows preview now embeds the collected notice texts in Fala.exe (Settings → About → Licenses & credits). The separate Fala-License-review CI artifact retains the source notices and inventory for review. The standalone EXE is a candidate distribution until missing source notices and all applicable obligations are reviewed. The egui 0.31.1 root license texts and emoji font notice are taken from the exact upstream release under docs/licenses/egui-0.31.1.
 
 RC1: the successful Windows inventory at 91afc17 contains 149 components, with four missing source notices. The collector now attempts to restore the known license files for these exact crate versions at their clean Cargo-recorded Git revisions and includes applicable Khronos XML notices. Failed lookups remain flagged; no missing-notice flags may remain before draft release creation. The collected license texts still require final review.
+
+## Stable Rust distribution (v0.3.0)
+
+RC1 run 49888934274 collected 149 Windows dependency entries and no missing-notice flags. The four recovered upstream license sets are now retained in docs/licenses with exact source revisions. The ANGLE registry BSD notice from the khronos_api 3.1.0 submodule is included as well. Fala.exe embeds the actual build's collected license texts. This is a practical notice review, not an independent legal audit. External tools remain separate.

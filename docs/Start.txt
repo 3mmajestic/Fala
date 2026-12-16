@@ -1,4 +1,4 @@
-FALA RUST / Windows x64 / wersja testowa
+FALA / Windows x64 / v0.3.0
 
 1. Umieść Fala.exe w wybranym folderze.
 2. Pobierz samodzielny yt-dlp.exe z https://github.com/yt-dlp/yt-dlp/releases
@@ -9,7 +9,7 @@ FALA RUST / Windows x64 / wersja testowa
 Wklej link lub wpisz tytuł. Wybierz Audio albo Wideo, zaznacz wyniki
 i kliknij Pobierz. Wybierz MP4 umożliwia lokalną konwersję.
 
-ENGLISH / Windows x64 / preview
+ENGLISH / Windows x64 / v0.3.0
 
 1. Put Fala.exe in a folder of your choice.
 2. Place standalone yt-dlp.exe, ffmpeg.exe and ffprobe.exe next to the app

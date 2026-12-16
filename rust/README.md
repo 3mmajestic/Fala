@@ -1,4 +1,4 @@
-# Fala — native Rust release candidate (v0.3.0-rc.1)
+# Fala — native Rust (v0.3.0)
 
 Natywny interfejs egui/eframe, bez HTML, JavaScript, Tauri i WebView2.
 Kod poprzedniego wydania jest dostępny w tagu v0.2.0. Rust steruje
@@ -66,7 +66,7 @@ Ciemne tło pozostaje neutralne; wspólna paleta akcentu obejmuje nawigację, za
 
 ## Stabilizacja przed wydaniem
 
-Wyszukiwanie ma limit 120 s; narzędzia sieciowe mają ograniczone ponowienia i timeout połączenia. Lokalna konwersja wymusza demultiplekser MOV/MP4 oraz protokół file (nie jest to sandbox systemowy). Brak narzędzia, błędy zapisu i inne częste problemy mają czytelne komunikaty PL/EN. CI rozwiązuje jeden Cargo.lock na przebieg, używa go w testach Linux/Windows i w RustSec. Lockfile nadal trzeba przypiąć w repozytorium przed publikacją. Zobacz [checklistę wydania](../docs/Release-checklist.md) i skrypt pomiarów Windows.
+Wyszukiwanie ma limit 120 s; narzędzia sieciowe mają ograniczone ponowienia i timeout połączenia. Lokalna konwersja wymusza demultiplekser MOV/MP4 oraz protokół file (nie jest to sandbox systemowy). Brak narzędzia, błędy zapisu i inne częste problemy mają czytelne komunikaty PL/EN. Cargo.lock jest przypięty w repozytorium i używany z --locked w testach Linux/Windows, buildzie i RustSec. Zobacz [checklistę wydania](../docs/Release-checklist.md) i skrypt pomiarów Windows.
 
 ## Pliki robocze pobierania
 
@@ -76,6 +76,6 @@ Każde pobieranie korzysta z osobnego katalogu `.fala-download-*` w folderze doc
 
 Kod Fali: MIT (../LICENSE). Build_EXE.bat przygotowuje informacje o licencjach z rzeczywistych zależności Cargo i osadza je w pliku Fala.exe. W ustawieniach → O programie → Licencje i autorzy można czytać, wyszukiwać i kopiować teksty bez internetu. Zwykły `cargo run --features gui --bin fala-desktop` bez wygenerowanego pakietu jest buildem deweloperskim i pokazuje jedynie licencję Fali oraz roboczy indeks. CI udostępnia sam EXE z SHA-256 oraz osobny artefakt audytowy. yt-dlp, FFmpeg i FFprobe nadal wymagają osobnej instalacji. Wymagana końcowa weryfikacja licencji zależności przed dystrybucją.
 
-## RC1
+## v0.3.0
 
-Wersja robocza `0.3.0-rc.1` zachowuje zestaw zależności zweryfikowany w CI 49886342513. Jedyna zmiana lockfile dotyczy wersji samej Fali. CI przygotowuje przypięcie sprawdzonego lockfile do gałęzi migracji, po przejściu testów i audytu. Brakujące informacje licencyjne są pobierane z konkretnych rewizji zapisanych w metadanych Cargo, bez uruchamiania kodu ze źródeł; brakujące wpisy blokują szkic wydania. Nie jest to jeszcze wydanie opublikowane.
+RC1 przeszedł testy i audyt. W wersji 0.3.0 zmieniono jedynie wersję pakietu Fala w Cargo.toml i Cargo.lock, bez aktualizacji zależności, oraz uzupełniono informacje licencyjne i proces wydawniczy. Licencje brakujące w paczkach Cargo są przechowywane lokalnie w docs/licenses wraz z rewizjami źródłowymi. Zobacz [checklistę](../docs/Release-checklist.md) i [informacje o wydaniu](../docs/releases/v0.3.0.md).
