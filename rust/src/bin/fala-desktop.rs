@@ -9,8 +9,65 @@ use std::{
     thread, time::Duration,
 };
 
-const ACCENT: Color32 = Color32::from_rgb(172, 140, 255);
-const MUTED: Color32 = Color32::from_rgb(162, 162, 179);
+const BG: Color32 = Color32::from_rgb(17, 18, 24);
+const SIDEBAR: Color32 = Color32::from_rgb(23, 24, 32);
+const SURFACE: Color32 = Color32::from_rgb(29, 30, 40);
+const BORDER: Color32 = Color32::from_rgb(48, 49, 64);
+const ACCENT: Color32 = Color32::from_rgb(182, 155, 255);
+const PRIMARY: Color32 = Color32::from_rgb(105, 75, 186);
+const TEXT: Color32 = Color32::from_rgb(239, 239, 247);
+const MUTED: Color32 = Color32::from_rgb(164, 166, 185);
+const GREEN: Color32 = Color32::from_rgb(126, 213, 170);
+const RED: Color32 = Color32::from_rgb(249, 146, 155);
+
+fn surface(fill: Color32) -> egui::Frame {
+    egui::Frame::new().fill(fill).stroke(egui::Stroke::new(1.0, BORDER))
+        .corner_radius(12).inner_margin(egui::Margin::same(16))
+}
+
+fn primary(label: String) -> egui::Button<'static> {
+    egui::Button::new(label).fill(PRIMARY).stroke(egui::Stroke::NONE)
+        .min_size(egui::vec2(112.0, 38.0))
+}
+
+fn heading(ui: &mut egui::Ui, title: &str, subtitle: &str) {
+    ui.label(RichText::new(title).size(28.0).strong().color(TEXT));
+    ui.label(RichText::new(subtitle).size(14.0).color(MUTED));
+    ui.add_space(12.0);
+}
+
+fn empty_state(ui: &mut egui::Ui, title: &str, subtitle: &str) {
+    ui.add_space(24.0);
+    surface(SURFACE).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.vertical_centered(|ui| {
+            ui.add_space(18.0);
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(100.0, 44.0), egui::Sense::hover());
+            for (i, h) in [10.0_f32, 19.0, 32.0, 42.0, 25.0, 36.0, 16.0, 9.0].into_iter().enumerate() {
+                let x = rect.center().x - 42.0 + 12.0 * i as f32;
+                ui.painter().line_segment([egui::pos2(x, rect.center().y - h / 2.0), egui::pos2(x, rect.center().y + h / 2.0)],
+                    egui::Stroke::new(5.0, ACCENT));
+            }
+            ui.add_space(10.0);
+            ui.label(RichText::new(title).size(19.0).strong());
+            ui.label(RichText::new(subtitle).color(MUTED));
+            ui.add_space(18.0);
+        });
+    });
+}
+
+fn row_card(fill: Color32, selected: bool) -> egui::Frame {
+    egui::Frame::new().fill(fill)
+        .stroke(egui::Stroke::new(1.0, if selected { PRIMARY } else { BORDER }))
+        .corner_radius(9).inner_margin(egui::Margin::same(10))
+}
+
+fn count_label(ui: &mut egui::Ui, value: usize, label: &str, color: Color32) {
+    ui.vertical(|ui| {
+        ui.label(RichText::new(value.to_string()).size(24.0).strong().color(color));
+        ui.label(RichText::new(label).size(12.0).color(MUTED));
+    });
+}
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page { Search, Queue, History, Logs }
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -63,14 +120,32 @@ impl Fala {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let ctx = &cc.egui_ctx;
         let mut visuals = egui::Visuals::dark();
-        visuals.panel_fill = Color32::from_rgb(19, 19, 27);
-        visuals.window_fill = Color32::from_rgb(27, 27, 37);
-        visuals.widgets.inactive.bg_fill = Color32::from_rgb(39, 38, 53);
-        visuals.selection.bg_fill = Color32::from_rgb(86, 62, 150);
+        visuals.panel_fill = BG;
+        visuals.window_fill = SURFACE;
+        visuals.extreme_bg_color = Color32::from_rgb(14, 15, 21);
+        visuals.faint_bg_color = SIDEBAR;
+        visuals.override_text_color = Some(TEXT);
+        visuals.selection.bg_fill = PRIMARY;
+        visuals.selection.stroke = egui::Stroke::new(1.0, ACCENT);
+        for widget in [&mut visuals.widgets.inactive, &mut visuals.widgets.hovered, &mut visuals.widgets.active, &mut visuals.widgets.open, &mut visuals.widgets.noninteractive] {
+            widget.corner_radius = egui::CornerRadius::same(8);
+            widget.bg_stroke = egui::Stroke::new(1.0, BORDER);
+        }
+        visuals.widgets.inactive.bg_fill = SURFACE;
+        visuals.widgets.inactive.weak_bg_fill = SURFACE;
+        visuals.widgets.hovered.bg_fill = Color32::from_rgb(47, 42, 67);
+        visuals.widgets.hovered.weak_bg_fill = visuals.widgets.hovered.bg_fill;
+        visuals.widgets.active.bg_fill = PRIMARY;
+        visuals.widgets.active.weak_bg_fill = PRIMARY;
         ctx.set_visuals(visuals);
         let mut style = (*ctx.style()).clone();
         style.spacing.item_spacing = egui::vec2(10.0, 9.0);
-        style.spacing.button_padding = egui::vec2(13.0, 7.0);
+        style.spacing.button_padding = egui::vec2(13.0, 8.0);
+        style.spacing.interact_size.y = 34.0;
+        style.spacing.combo_width = 136.0;
+        for (key, size) in [(egui::TextStyle::Body, 14.0), (egui::TextStyle::Button, 14.0), (egui::TextStyle::Small, 12.0), (egui::TextStyle::Heading, 23.0)] {
+            style.text_styles.insert(key, egui::FontId::proportional(size));
+        }
         ctx.set_style(style);
         let icon = eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/Fala.png")).expect("Fala logo");
         let logo = ctx.load_texture("fala-logo", egui::ColorImage::from_rgba_unmultiplied([icon.width as usize, icon.height as usize], &icon.rgba), Default::default());
@@ -157,86 +232,139 @@ impl Fala {
     }
     fn search_ui(&mut self, ui:&mut egui::Ui, busy:bool) {
         let l=self.lang;
-        ui.heading(l.t("Znajdź coś dla siebie","Find something to listen to"));
-        ui.label(RichText::new(l.t("Wklej link, wyszukaj nagranie lub wybierz własny plik MP4.","Paste a link, search for a track or select your own MP4.")).color(MUTED));
-        ui.horizontal_wrapped(|ui|{
-            egui::ComboBox::from_id_salt("source").selected_text(if self.source=="youtube"{"YouTube"}else{"SoundCloud"})
-                .show_ui(ui,|ui|{ui.selectable_value(&mut self.source,"youtube","YouTube");ui.selectable_value(&mut self.source,"soundcloud","SoundCloud");});
-            let response=ui.add_sized([ui.available_width().clamp(180.0,480.0)-110.0,32.0],egui::TextEdit::singleline(&mut self.query).hint_text(l.t("Tytuł lub URL","Title or URL")));
-            let ready=self.search.is_none()&&!self.query.trim().is_empty();
-            if ui.add_enabled(ready,egui::Button::new(l.t("Szukaj","Search"))).clicked() ||
-                (ready && response.lost_focus() && ui.input(|i|i.key_pressed(egui::Key::Enter))) { self.search(); }
-            if ui.add_enabled(self.search.is_none(),egui::Button::new(l.t("Wybierz MP4","Choose MP4"))).clicked(){self.import();}
-            if let Some(s)=&self.search {
-                ui.spinner(); if ui.button(l.t("Anuluj","Cancel")).clicked(){s.cancel.store(true,Ordering::Release);}
-            }
-        });
-        ui.separator();
-        ui.horizontal_wrapped(|ui|{
-            ui.label(l.t("Format","Format"));
-            let codecs=media::FORMATS.iter().copied().filter(|c|!self.local||!["mp4","best"].contains(c));
-            egui::ComboBox::from_id_salt("codec").selected_text(self.codec.to_uppercase()).show_ui(ui,|ui|{
-                for codec in codecs {ui.selectable_value(&mut self.codec,codec.to_owned(),codec.to_uppercase());}
+        heading(ui,l.t("Odkrywaj i pobieraj","Discover and download"),l.t("Twoja muzyka i filmy. Na Twoich zasadach.","Your music and videos. On your terms."));
+        surface(SURFACE).show(ui,|ui|{
+            ui.set_width(ui.available_width());
+            ui.horizontal_wrapped(|ui|{
+                ui.label(RichText::new(l.t("Źródło","Source")).color(MUTED).small());
+                for (id,name) in [("youtube","YouTube"),("soundcloud","SoundCloud")] {
+                    let active=self.source==id;
+                    if ui.add(egui::Button::new(name).fill(if active { PRIMARY } else { SIDEBAR })).clicked(){self.source=id;}
+                }
+                if ui.add_enabled(self.search.is_none(),egui::Button::new(l.t("Importuj MP4","Import MP4"))).clicked(){self.import();}
             });
-            if self.codec=="mp4" {
-                egui::ComboBox::from_id_salt("height").selected_text(if self.height==0{l.t("Najlepsza","Best").into()}else{format!("{}p",self.height)}).show_ui(ui,|ui|{
-                    for h in [0,480,720,1080,1440,2160] { ui.selectable_value(&mut self.height,h,if h==0{l.t("Najlepsza","Best").into()}else{format!("{h}p")}); }
-                });
-            } else if ["mp3","m4a","aac","opus","vorbis"].contains(&self.codec.as_str()) {
-                let rates:&[&str]=if ["opus","vorbis"].contains(&self.codec.as_str()){&["128","96"]}else if self.codec=="mp3"{&["320","256","192","128","96","0"]}else{&["320","256","192","128","96"]};
-                if !rates.contains(&self.quality.as_str()){self.quality=rates[0].into();}
-                egui::ComboBox::from_id_salt("quality").selected_text(if self.quality=="0"{"VBR V0".into()}else{format!("{} kb/s",self.quality)}).show_ui(ui,|ui|{
-                    for rate in rates {ui.selectable_value(&mut self.quality,(*rate).to_owned(),if *rate=="0"{"VBR V0".into()}else{format!("{rate} kb/s")});}
-                });
+            ui.add_space(5.0);
+            ui.horizontal(|ui|{
+                let width=(ui.available_width()-124.0).max(100.0);
+                let response=ui.add_sized([width,42.0],egui::TextEdit::singleline(&mut self.query)
+                    .hint_text(l.t("Wyszukaj tytuł lub wklej adres URL","Search a title or paste a URL")));
+                let ready=self.search.is_none()&&!self.query.trim().is_empty();
+                if ui.add_enabled(ready,primary(l.t("Szukaj","Search").to_owned())).clicked() ||
+                    (ready && response.lost_focus() && ui.input(|i|i.key_pressed(egui::Key::Enter))) { self.search(); }
+            });
+            if let Some(s)=&self.search {
+                ui.horizontal(|ui|{ui.spinner();ui.label(l.t("Wyszukiwanie…","Searching…"));if ui.button(l.t("Anuluj","Cancel")).clicked(){s.cancel.store(true,Ordering::Release);}});
             }
-            if !self.local&&!["mp4","wav","aac"].contains(&self.codec.as_str()){ui.checkbox(&mut self.tags,l.t("Metadane i okładka","Metadata and cover"));}
         });
+        ui.add_space(7.0);
+        surface(SURFACE).show(ui,|ui|{
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new(l.t("Ustawienia pobierania","Download settings")).size(16.0).strong());
+            ui.horizontal_wrapped(|ui|{
+                ui.label(RichText::new(l.t("Tryb","Mode")).color(MUTED));
+                if ui.add(egui::Button::new(l.t("Audio","Audio")).fill(if self.codec!="mp4"{PRIMARY}else{SIDEBAR})).clicked()&&self.codec=="mp4"{self.codec="mp3".into();}
+                if ui.add_enabled(!self.local,egui::Button::new(l.t("Wideo","Video")).fill(if self.codec=="mp4"{PRIMARY}else{SIDEBAR})).clicked(){self.codec="mp4".into();}
+                ui.separator();
+                ui.label(RichText::new(l.t("Format","Format")).color(MUTED));
+                let video=self.codec=="mp4";
+                let codecs=media::FORMATS.iter().copied().filter(|c| if video{*c=="mp4"}else{*c!="mp4"&&(!self.local||*c!="best")});
+                egui::ComboBox::from_id_salt("codec").selected_text(self.codec.to_uppercase()).show_ui(ui,|ui|{
+                    for codec in codecs {ui.selectable_value(&mut self.codec,codec.to_owned(),codec.to_uppercase());}
+                });
+                if video {
+                    ui.label(RichText::new(l.t("Rozdzielczość","Resolution")).color(MUTED));
+                    egui::ComboBox::from_id_salt("height").selected_text(if self.height==0{l.t("Najlepsza","Best").into()}else{format!("{}p",self.height)}).show_ui(ui,|ui|{
+                        for h in [0,480,720,1080,1440,2160] { ui.selectable_value(&mut self.height,h,if h==0{l.t("Najlepsza","Best").into()}else{format!("{h}p")}); }
+                    });
+                } else if ["mp3","m4a","aac","opus","vorbis"].contains(&self.codec.as_str()) {
+                    ui.label(RichText::new(l.t("Jakość","Quality")).color(MUTED));
+                    let rates:&[&str]=if ["opus","vorbis"].contains(&self.codec.as_str()){&["128","96"]}else if self.codec=="mp3"{&["320","256","192","128","96","0"]}else{&["320","256","192","128","96"]};
+                    if !rates.contains(&self.quality.as_str()){self.quality=rates[0].into();}
+                    egui::ComboBox::from_id_salt("quality").selected_text(if self.quality=="0"{"VBR V0".into()}else{format!("{} kb/s",self.quality)}).show_ui(ui,|ui|{
+                        for rate in rates {ui.selectable_value(&mut self.quality,(*rate).to_owned(),if *rate=="0"{"VBR V0".into()}else{format!("{rate} kb/s")});}
+                    });
+                }
+            });
+            if !self.local&&!["mp4","wav","aac"].contains(&self.codec.as_str()){ui.checkbox(&mut self.tags,l.t("Dołącz metadane i okładkę","Include metadata and cover"));}
+            ui.label(RichText::new(l.t("Wyższy bitrate nie przywraca jakości utraconej w źródle.","A higher bitrate cannot restore quality lost in the source.")).small().color(MUTED));
+        });
+        ui.add_space(8.0);
         ui.horizontal_wrapped(|ui|{
+            ui.label(RichText::new(format!("{} ({})",if self.local{l.t("Pliki lokalne","Local files")}else{l.t("Wyniki","Results")},self.items.len())).size(19.0).strong());
             if ui.button(l.t("Zaznacz wszystkie","Select all")).clicked(){self.selected.fill(true);}
             if ui.button(l.t("Odznacz","Clear")).clicked(){self.selected.fill(false);}
-            let count=self.selected.iter().filter(|v|**v).count();
-            let text=format!("{} ({count})",if self.local{l.t("Konwertuj","Convert")}else{l.t("Pobierz","Download")});
-            if ui.add_enabled(!busy&&self.search.is_none()&&count>0&&self.ffmpeg,egui::Button::new(RichText::new(text).strong()).fill(Color32::from_rgb(86,62,150))).clicked(){self.start();}
+        });
+        let count=self.selected.iter().filter(|v|**v).count();
+        let text=format!("{} ({count})",if self.local{l.t("Konwertuj","Convert")}else{l.t("Pobierz","Download")});
+        ui.horizontal(|ui|{
+            ui.label(RichText::new(format!("{}: {count}",l.t("Wybrano","Selected"))).color(MUTED));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
+                if ui.add_enabled(!busy&&self.search.is_none()&&count>0&&self.ffmpeg,primary(text)).clicked(){self.start();}
+            });
         });
         egui::ScrollArea::vertical().auto_shrink([false,false]).show(ui,|ui|{
-            if self.items.is_empty(){ui.add_space(24.0);ui.label(l.t("Nie ma jeszcze wyników.","No results yet."));}
+            if self.items.is_empty(){empty_state(ui,l.t("Twoja biblioteka zaczyna się tutaj","Your library starts here"),l.t("Wyszukaj utwór, wklej link lub zaimportuj MP4.","Search for a track, paste a link or import an MP4."));}
             for (i,item) in self.items.iter().enumerate(){
-                ui.group(|ui|{ui.horizontal(|ui|{
-                    ui.checkbox(&mut self.selected[i],"");
-                    ui.vertical(|ui|{ui.label(RichText::new(&item.title).strong());ui.label(RichText::new(format!("{}  {}",item.channel,media::duration_label(item.duration))).color(MUTED));});
-                });});
+                let selected=self.selected[i];
+                row_card(if selected{Color32::from_rgb(35,31,51)}else{SURFACE},selected).show(ui,|ui|{
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui|{
+                        ui.checkbox(&mut self.selected[i],"");
+                        ui.vertical(|ui|{
+                            ui.label(RichText::new(&item.title).size(15.0).strong());
+                            ui.label(RichText::new(format!("{}  {}",if self.local{l.t("Plik lokalny","Local file")}else{&item.channel},media::duration_label(item.duration))).color(MUTED));
+                        });
+                    });
+                });
             }
         });
     }
     fn queue_ui(&mut self,ui:&mut egui::Ui,snapshot:&Value,busy:bool){
         let l=self.lang;
-        ui.heading(l.t("Kolejka","Queue"));
+        heading(ui,l.t("Kolejka pobierania","Download queue"),l.t("Śledź zadania i zarządzaj pobieraniem.","Track tasks and manage downloads."));
         let jobs=snapshot["jobs"].as_array().map(Vec::as_slice).unwrap_or(&[]);
-        ui.horizontal(|ui|{
-            if ui.add_enabled(busy,egui::Button::new(l.t("Anuluj kolejkę","Cancel queue"))).clicked(){self.queue.cancel();}
-            if ui.add_enabled(!busy&&jobs.iter().any(|j|j["status"]=="failed"),egui::Button::new(l.t("Ponów nieudane","Retry failed"))).clicked(){let r=self.queue.retry_failed();self.show_result(r);}
-            ui.label(format!("{}/{}",jobs.iter().filter(|j|j["status"]=="done").count(),jobs.len()));
+        let done=jobs.iter().filter(|j|j["status"]=="done").count();
+        let failed=jobs.iter().filter(|j|j["status"]=="failed").count();
+        let cancelled=jobs.iter().filter(|j|j["status"]=="cancelled").count();
+        surface(SURFACE).show(ui,|ui|{
+            ui.set_width(ui.available_width());
+            ui.horizontal_wrapped(|ui|{
+                count_label(ui,jobs.len(),l.t("Wszystkie","Total"),TEXT);ui.separator();
+                count_label(ui,done,l.t("Gotowe","Done"),GREEN);ui.separator();
+                count_label(ui,failed,l.t("Błędy","Failed"),RED);ui.separator();
+                count_label(ui,jobs.len().saturating_sub(done+failed+cancelled),l.t("Pozostałe","Remaining"),ACCENT);
+            });
+            if !jobs.is_empty(){ui.add(egui::ProgressBar::new((done+failed+cancelled) as f32/jobs.len() as f32).text(format!("{}/{}",done+failed+cancelled,jobs.len())));}
+            ui.horizontal_wrapped(|ui|{
+                if ui.add_enabled(busy,egui::Button::new(l.t("Anuluj kolejkę","Cancel queue"))).clicked(){self.queue.cancel();}
+                if ui.add_enabled(!busy&&failed>0,primary(l.t("Ponów nieudane","Retry failed").to_owned())).clicked(){let r=self.queue.retry_failed();self.show_result(r);}
+            });
         });
+        ui.add_space(10.0);
+        if jobs.is_empty(){empty_state(ui,l.t("Kolejka jest pusta","Queue is empty"),l.t("Wybierz materiały z wyników wyszukiwania.","Choose items from your search results."));}
         egui::ScrollArea::vertical().show(ui,|ui|{
             for j in jobs {
-                ui.group(|ui|{
-                    ui.label(RichText::new(j["title"].as_str().unwrap_or("")).strong());
+                row_card(SURFACE,false).show(ui,|ui|{
+                    ui.set_width(ui.available_width());
+                    ui.label(RichText::new(j["title"].as_str().unwrap_or("")).size(15.0).strong());
                     let status=j["status"].as_str().unwrap_or("");
-                    let c=match status{"done"=>Color32::LIGHT_GREEN,"failed"=>Color32::LIGHT_RED,_=>ACCENT};
+                    let c=match status{"done"=>GREEN,"failed"=>RED,"waiting"|"cancelled"=>MUTED,_=>ACCENT};
                     ui.label(RichText::new(format!("{} · {}",l.status(status),j["codec"].as_str().unwrap_or("").to_uppercase())).color(c));
-                    if let Some(p)=j["pct"].as_f64(){ui.add(egui::ProgressBar::new((p/100.0) as f32).show_percentage());}
+                    if let Some(p)=j["pct"].as_f64(){ui.add(egui::ProgressBar::new((p/100.0).clamp(0.0,1.0) as f32).show_percentage());}
                     else if ["connecting","downloading","processing","converting"].contains(&status){ui.spinner();}
-                    if let Some(detail)=j["detail"].as_str().filter(|s|!s.is_empty()){ui.label(detail);}
+                    if let Some(detail)=j["detail"].as_str().filter(|s|!s.is_empty()){ui.label(RichText::new(detail).color(MUTED));}
                 });
             }
         });
     }
     fn history_ui(&mut self,ui:&mut egui::Ui,snapshot:&Value){
         let l=self.lang;
-        ui.heading(l.t("Historia","History"));
+        heading(ui,l.t("Twoja historia","Your history"),l.t("Ostatnio zapisane pliki na tym komputerze.","Recently saved files on this computer."));
+        if snapshot["history"].as_array().is_none_or(|v|v.is_empty()){empty_state(ui,l.t("Brak historii","No history"),l.t("Ukończone zadania pojawią się w tym miejscu.","Completed tasks will appear here."));}
         egui::ScrollArea::vertical().show(ui,|ui|{
             for (i,j) in snapshot["history"].as_array().into_iter().flatten().enumerate(){
-                ui.group(|ui|{
+                row_card(SURFACE,false).show(ui,|ui|{
+                    ui.set_width(ui.available_width());
                     ui.horizontal_wrapped(|ui|{
                         ui.label(RichText::new(j["title"].as_str().unwrap_or("")).strong());
                         if ui.button(l.t("Pokaż plik","Show file")).clicked(){self.reveal(i as i32);}
@@ -248,12 +376,13 @@ impl Fala {
     }
     fn logs_ui(&self,ui:&mut egui::Ui,snapshot:&Value){
         let l=self.lang;
-        ui.heading(l.t("Logi bieżącej kolejki","Current batch logs"));
+        heading(ui,l.t("Dziennik zdarzeń","Activity log"),l.t("Diagnostyka bieżącej kolejki, przechowywana w pamięci.","Current queue diagnostics, kept in memory."));
         let lines:Vec<String>=snapshot["events"].as_array().into_iter().flatten().map(|j|{
             format!("{} · {} · {} · {}",j["time"].as_str().unwrap_or(""),l.status(j["status"].as_str().unwrap_or("")),j["title"].as_str().unwrap_or(""),j["detail"].as_str().unwrap_or(""))
         }).collect();
         if ui.button(l.t("Kopiuj logi","Copy logs")).clicked(){ui.ctx().copy_text(lines.join("\n"));}
-        egui::ScrollArea::vertical().stick_to_bottom(true).show(ui,|ui|{for line in lines{ui.label(line);}});
+        if lines.is_empty(){empty_state(ui,l.t("Brak zdarzeń","No events"),l.t("Zdarzenia pojawią się podczas pracy kolejki.","Events will appear while the queue runs."));}
+        egui::ScrollArea::vertical().stick_to_bottom(true).show(ui,|ui|{for line in lines{ui.label(RichText::new(line).monospace().size(12.0));}});
     }
 }
 impl eframe::App for Fala {
@@ -271,36 +400,61 @@ impl eframe::App for Fala {
             else {egui::CentralPanel::default().show(ctx,|ui|{ui.heading(l.t("Zamykanie Fali…","Closing Fala…"));ui.spinner();});}
             ctx.request_repaint_after(Duration::from_millis(100));return;
         }
-        egui::TopBottomPanel::top("header").show(ctx,|ui|{
+        egui::TopBottomPanel::top("header").frame(egui::Frame::new().fill(SIDEBAR).inner_margin(egui::Margin::symmetric(20,12))).show(ctx,|ui|{
             ui.horizontal(|ui|{
-                ui.image((self.logo.id(),egui::vec2(44.0,44.0)));
-                ui.label(RichText::new("Fala").size(30.0).strong().color(ACCENT));
-                ui.label(RichText::new("v0.3.0 alpha.2").color(MUTED));
+                ui.image((self.logo.id(),egui::vec2(40.0,40.0)));
+                ui.vertical(|ui|{
+                    ui.label(RichText::new("Fala").size(27.0).strong().color(TEXT));
+                    ui.label(RichText::new("NATIVE EDITION").size(10.0).color(ACCENT));
+                });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
                     ui.selectable_value(&mut self.lang,Lang::En,"EN");
                     ui.selectable_value(&mut self.lang,Lang::Pl,"PL");
+                    ui.separator();
+                    ui.label(RichText::new(concat!("v",env!("CARGO_PKG_VERSION"))).color(MUTED).small());
                 });
             });
         });
-        egui::SidePanel::left("sidebar").exact_width(195.0).show(ctx,|ui|{
-            ui.add_space(12.0);
-            for (p,name) in [(Page::Search,l.t("Szukaj","Search")),(Page::Queue,l.t("Kolejka","Queue")),(Page::History,l.t("Historia","History")),(Page::Logs,l.t("Logi","Logs"))]{
-                ui.selectable_value(&mut self.page,p,name);
+        egui::TopBottomPanel::bottom("notice").frame(egui::Frame::new().fill(SIDEBAR).inner_margin(egui::Margin::symmetric(18,9))).show(ctx,|ui|{
+            if !self.notice.is_empty(){ui.colored_label(RED,&self.notice);}
+            if snapshot["warning"]=="saveFailed"{ui.colored_label(RED,l.t("Nie zapisano ustawień","Settings could not be saved"));}
+            ui.horizontal_wrapped(|ui|{
+                let label=if busy{l.t("Kolejka aktywna","Queue active")}else if self.search.is_some(){l.t("Wyszukiwanie","Searching")}else{l.t("Gotowa do pracy","Ready")};
+                ui.label(RichText::new(format!("● {label}")).color(if busy||self.search.is_some(){ACCENT}else{GREEN}));
+                ui.separator();
+                ui.label(RichText::new(l.t("Bez konta i telemetrii Fali.","No Fala account or telemetry.")).color(MUTED).small());
+            });
+        });
+        egui::SidePanel::left("sidebar").exact_width(212.0).frame(egui::Frame::new().fill(SIDEBAR).inner_margin(egui::Margin::same(14))).show(ctx,|ui|{
+            ui.label(RichText::new(l.t("BIBLIOTEKA","LIBRARY")).small().color(MUTED).strong());
+            ui.add_space(7.0);
+            let jobs=snapshot["jobs"].as_array().map_or(0,Vec::len);
+            let history=snapshot["history"].as_array().map_or(0,Vec::len);
+            for (p,name,count) in [(Page::Search,l.t("Odkrywaj","Discover"),None),(Page::Queue,l.t("Kolejka","Queue"),Some(jobs)),(Page::History,l.t("Historia","History"),Some(history)),(Page::Logs,l.t("Logi","Logs"),None)]{
+                let active=self.page==p;
+                let label=if let Some(n)=count{format!("{name}  ·  {n}")}else{name.to_owned()};
+                let button=egui::Button::new(RichText::new(label).size(15.0).color(if active{TEXT}else{MUTED}))
+                    .fill(if active{Color32::from_rgb(60,47,91)}else{SIDEBAR})
+                    .stroke(if active{egui::Stroke::new(1.0,PRIMARY)}else{egui::Stroke::NONE});
+                if ui.add_sized([ui.available_width(),42.0],button).clicked(){self.page=p;}
             }
-            ui.separator();ui.label(l.t("Folder zapisu","Output folder"));
-            ui.label(RichText::new(snapshot["folder"].as_str().unwrap_or("")).color(MUTED));
-            if ui.add_enabled(!busy,egui::Button::new(l.t("Zmień","Change"))).clicked(){
+            ui.add_space(16.0);
+            ui.separator();
+            ui.add_space(8.0);
+            ui.label(RichText::new(l.t("FOLDER ZAPISU","OUTPUT FOLDER")).small().color(MUTED).strong());
+            let folder=snapshot["folder"].as_str().unwrap_or("");
+            let short=PathBuf::from(folder);
+            ui.label(RichText::new(short.file_name().and_then(|n|n.to_str()).unwrap_or(folder)).strong()).on_hover_text(folder);
+            ui.label(RichText::new(l.t("Pliki pozostają na dysku.","Files stay on your disk.")).small().color(MUTED));
+            if ui.add_enabled(!busy,egui::Button::new(l.t("Zmień folder","Change folder")).min_size(egui::vec2(ui.available_width(),34.0))).clicked(){
                 if let Some(folder)=rfd::FileDialog::new().pick_folder(){let r=self.queue.set_folder(folder);self.show_result(r);}
             }
-            if ui.button(l.t("Otwórz folder","Open folder")).clicked(){self.reveal(-1);}
-            if !self.ffmpeg {ui.colored_label(Color32::LIGHT_RED,l.t("Brak FFmpeg / FFprobe","FFmpeg / FFprobe missing"));}
+            if ui.add_sized([ui.available_width(),34.0],egui::Button::new(l.t("Otwórz folder","Open folder"))).clicked(){self.reveal(-1);}
+            ui.add_space(12.0);
+            if !self.ffmpeg {ui.colored_label(RED,l.t("Brak FFmpeg / FFprobe","FFmpeg / FFprobe missing"));}
+            else {ui.label(RichText::new("● FFmpeg / FFprobe").color(GREEN).small());}
         });
-        egui::TopBottomPanel::bottom("notice").show(ctx,|ui|{
-            if !self.notice.is_empty(){ui.colored_label(Color32::LIGHT_RED,&self.notice);}
-            if snapshot["warning"]=="saveFailed"{ui.colored_label(Color32::LIGHT_RED,l.t("Nie zapisano ustawień","Settings could not be saved"));}
-            ui.label(RichText::new(l.t("Lokalnie. Bez konta i telemetrii Fali.","Local. No Fala account or telemetry.")).color(MUTED));
-        });
-        egui::CentralPanel::default().show(ctx,|ui|match self.page{
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(22))).show(ctx,|ui|match self.page{
             Page::Search=>self.search_ui(ui,busy),Page::Queue=>self.queue_ui(ui,&snapshot,busy),
             Page::History=>self.history_ui(ui,&snapshot),Page::Logs=>self.logs_ui(ui,&snapshot),
         });
