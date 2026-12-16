@@ -125,6 +125,12 @@ impl Queue {
 
     pub fn cancel(&self) { self.cancel.store(true,Ordering::Release); }
 
+    pub fn wait_until_idle(&self) {
+        while self.inner.lock().expect("queue lock").busy {
+            thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+
     pub fn start(&self, indices: Vec<usize>, profile: Profile) -> Result<()> {
         profile.validate()?;
         let mut s = self.inner.lock().expect("queue lock");
