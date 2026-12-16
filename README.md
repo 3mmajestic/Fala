@@ -42,6 +42,10 @@ Poniższe kroki dotyczą stabilnej wersji v0.2.0. Wersja Rust nie wymaga WebView
 2. Przygotuj [FFmpeg i FFprobe](https://ffmpeg.org/download.html#build-windows) — umieść oba pliki EXE obok Fala.exe lub w PATH.
 3. Uruchom Fala.exe, wybierz język i folder zapisu. W razie potrzeby zainstaluj [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
+## Kierunek rozwoju
+
+Fala pozostaje lekkim narzędziem do pobierania i konwersji multimediów, bez wbudowanego odtwarzacza. Natywny interfejs inspirowany MOST umożliwia wybór własnego koloru akcentu w ustawieniach.
+
 ## Najważniejsze funkcje
 
 - Wyszukiwanie i pobieranie materiałów z YouTube i SoundCloud.

@@ -57,3 +57,7 @@ Zobacz [procedurę wydań](../docs/Wydania.md).
 ## Weryfikacja bezpieczeństwa przed wydaniem
 
 Przeprowadzono przegląd miejsc uruchamiania procesów, walidacji parametrów, zapisu plików i redakcji URL w logach. To nie jest niezależny audyt. Przed wydaniem sprawdź zależności na podstawie wygenerowanego Cargo.lock (np. cargo audit), przypnij lockfile do repozytorium i zweryfikuj licencje oraz narzędzia zewnętrzne. Workflow udostępnia Cargo.lock i cargo-tree.txt jako materiały do przeglądu.
+
+## Kierunek projektu i personalizacja
+
+Fala pozostaje lekkim downloaderem i konwerterem, bez wbudowanego odtwarzacza. GUI jest inspirowane MOST, ale domyślnie zachowuje fiolet Fali. W zakładce Ustawienia można wybrać preset lub dowolny kolor RGB z podglądem na żywo, zapisać motyw, cofnąć niezapisane zmiany lub przywrócić fiolet. Kolory akcentu i przycisków są korygowane dla kontrastu. Motyw i język są zapisywane lokalnie w `.fala.json` razem z historią i folderem. Starszy plik ustawień działa bez migracji ręcznej.

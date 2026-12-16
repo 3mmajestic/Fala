@@ -42,6 +42,10 @@ The steps below apply to the stable v0.2.0 release. The Rust preview does not re
 2. Set up [FFmpeg and FFprobe](https://ffmpeg.org/download.html#build-windows) — place both EXE files next to Fala.exe or on PATH.
 3. Open Fala.exe, select a language and output folder. Install [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if needed.
 
+## Project direction
+
+Fala remains a lightweight media downloader and converter, without a built-in player. The native interface is inspired by MOST and supports a custom accent color in Settings.
+
 ## Main features
 
 - Search and download media from YouTube and SoundCloud.

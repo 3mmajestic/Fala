@@ -16,7 +16,22 @@ struct Job { title: String, status: String, pct: Option<u8>, codec: String, deta
 struct Event { time: String, status: String, title: String, detail: String, pct: Option<u8> }
 #[derive(Debug, Clone)]
 struct Batch { items: Vec<Item>, folder: PathBuf, local: bool, profile: Profile }
+pub const DEFAULT_ACCENT: [u8; 3] = [182, 155, 255];
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct GuiSettings {
+    pub accent: [u8; 3],
+    pub language: String,
+}
+impl Default for GuiSettings {
+    fn default() -> Self {
+        Self { accent: DEFAULT_ACCENT, language: "pl".into() }
+    }
+}
+
 struct Inner {
+    gui: GuiSettings,
     folder: PathBuf, history: Vec<Record>, jobs: Vec<Job>, busy: bool,
     ffmpeg: bool, warning: String, events: VecDeque<Event>,
     items: Vec<Item>, local: bool, batch: Option<Batch>,
@@ -66,10 +81,19 @@ impl Default for Queue {
 impl Queue {
     pub fn new(state_file: PathBuf, mut folder: PathBuf, ffmpeg: bool) -> Self {
         let mut history = Vec::new();
+        let mut gui = GuiSettings::default();
         if let Ok(raw) = fs::read_to_string(&state_file) {
             if let Ok(data) = serde_json::from_str::<Value>(&raw) {
                 if let Some(value) = data.get("folder").and_then(Value::as_str).filter(|s| !s.trim().is_empty()) {
                     folder = PathBuf::from(value);
+                }
+                if let Some(settings) = data.get("gui").and_then(Value::as_object) {
+                    if let Some(color) = settings.get("accent").and_then(|v|serde_json::from_value::<[u8;3]>(v.clone()).ok()) {
+                        gui.accent = color;
+                    }
+                    if let Some(lang) = settings.get("language").and_then(Value::as_str).filter(|s|["pl","en"].contains(s)) {
+                        gui.language = lang.into();
+                    }
                 }
                 if let Some(records) = data.get("history").and_then(Value::as_array) {
                     history = records.iter().filter_map(|v| serde_json::from_value(v.clone()).ok()).take(100).collect();
@@ -77,7 +101,7 @@ impl Queue {
             }
         }
         Self { inner: Arc::new(Mutex::new(Inner {
-            folder, history, jobs: vec![], busy: false, ffmpeg, warning: String::new(),
+            gui, folder, history, jobs: vec![], busy: false, ffmpeg, warning: String::new(),
             events: VecDeque::new(), items: vec![], local: false, batch: None,
         })), cancel: Arc::new(AtomicBool::new(false)), state_file }
     }
@@ -86,13 +110,30 @@ impl Queue {
         let result = (|| -> Result<()> {
             let parent = self.state_file.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
             let mut temp = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
-            serde_json::to_writer(&mut temp,&json!({"folder":s.folder,"history":s.history})).map_err(|e| e.to_string())?;
+            serde_json::to_writer(&mut temp,&json!({"folder":s.folder,"history":s.history,"gui":s.gui})).map_err(|e| e.to_string())?;
             temp.flush().map_err(|e| e.to_string())?;
             temp.as_file().sync_all().map_err(|e| e.to_string())?;
             temp.persist(&self.state_file).map_err(|e| e.to_string())?;
             Ok(())
         })();
         s.warning = if result.is_ok() { String::new() } else { "saveFailed".into() };
+    }
+
+    pub fn gui_settings(&self) -> GuiSettings {
+        self.inner.lock().expect("queue lock").gui.clone()
+    }
+
+    pub fn set_gui_settings(&self, settings: GuiSettings) -> Result<()> {
+        if !["pl","en"].contains(&settings.language.as_str()) { return Err("Invalid language".into()); }
+        let mut s = self.inner.lock().expect("queue lock");
+        let previous = s.gui.clone();
+        s.gui = settings;
+        self.save(&mut s);
+        if !s.warning.is_empty() {
+            s.gui = previous;
+            return Err("saveFailed".into());
+        }
+        Ok(())
     }
 
     pub fn snapshot(&self, include_logs: bool) -> Value {
@@ -258,6 +299,29 @@ mod tests {
         let data:Value=serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
         assert!(data.get("events").is_none());
         assert_eq!(data["history"][0]["title"],"Test");
+    }
+    #[test]
+    fn gui_preferences_round_trip_without_losing_history() {
+        let d=tempfile::tempdir().unwrap();
+        let file=d.path().join(".fala.json");
+        fs::write(&file,serde_json::to_string(&json!({"folder":d.path(),"history":[{"title":"Test","path":"test.mp3","codec":"mp3"}]})).unwrap()).unwrap();
+        let queue=Queue::new(file.clone(),PathBuf::new(),true);
+        assert_eq!(queue.gui_settings(),GuiSettings::default());
+        let custom=GuiSettings{accent:[0,120,255],language:"en".into()};
+        queue.set_gui_settings(custom.clone()).unwrap();
+        queue.set_folder(d.path().to_path_buf()).unwrap();
+        let reopened=Queue::new(file,PathBuf::new(),true);
+        assert_eq!(reopened.gui_settings(),custom);
+        assert_eq!(reopened.snapshot(false)["history"][0]["title"],"Test");
+    }
+    #[test]
+    fn malformed_gui_preferences_keep_valid_fields() {
+        let d=tempfile::tempdir().unwrap();
+        let file=d.path().join("state");
+        fs::write(&file,r#"{"gui":{"accent":[-1,300,0],"language":"en"}}"#).unwrap();
+        let queue=Queue::new(file,d.path().into(),true);
+        assert_eq!(queue.gui_settings().accent,DEFAULT_ACCENT);
+        assert_eq!(queue.gui_settings().language,"en");
     }
     #[test]
     fn diagnostic_urls_are_redacted() {

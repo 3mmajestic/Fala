@@ -17,3 +17,5 @@ Downloaded and converted files remain in the chosen folder. Settings and up to 1
 Search and downloads contact source services, which receive queries or resource URLs and see your IP address. The older v0.2.0 release uses WebView2, which may perform its own diagnostics. The native egui Rust preview does not use WebView2. See the privacy policies linked above.
 
 Close Fala and delete `.fala.json` to clear settings and history. This does not delete media or necessarily clear third-party component data. Remove sensitive information before sharing logs.
+
+Motyw i język interfejsu Rust są zapisywane lokalnie w tym samym `.fala.json`. / The Rust UI theme and language are stored locally in the same `.fala.json` file.
