@@ -1,6 +1,6 @@
 use clap::{Parser, Subcommand};
 use fala::media::{self, Profile};
-use std::{path::PathBuf, sync::atomic::AtomicBool};
+use std::{path::PathBuf, sync::{Arc,atomic::{AtomicBool,Ordering}}};
 
 #[derive(Parser)]
 #[command(name="Fala", version, about="Fala Rust migration preview")]
@@ -41,7 +41,9 @@ enum Operation {
     },
 }
 fn execute() -> media::Result<()> {
-    let cancel = AtomicBool::new(false);
+    let cancel=Arc::new(AtomicBool::new(false));
+    let flag=cancel.clone();
+    ctrlc::set_handler(move || flag.store(true,Ordering::Release)).map_err(|e|e.to_string())?;
     match Cli::parse().command {
         Operation::Search { query, source } => {
             let items = media::resolve(&query,&source,&cancel)?;
@@ -50,7 +52,9 @@ fn execute() -> media::Result<()> {
         Operation::Download { query,format,quality,output,height,no_tags,playlist } => {
             let target = media::search_target(&query,"youtube",1)?;
             let p = Profile { codec:format,quality,height,tags:!no_tags,playlist };
-            for path in media::download(&target,&output,&p,&cancel)? { println!("{}",path.display()); }
+            for path in media::download_observed(&target,&output,&p,&cancel,|status,pct|{
+                if let Some(pct)=pct{eprint!("\\r{status}: {pct}%   ");}else{eprintln!("{status}");}
+            })? { println!("{}",path.display()); }
         }
         Operation::Convert { source,format,quality,output } => {
             let p = Profile {codec:format,quality,height:0,tags:false,playlist:false};

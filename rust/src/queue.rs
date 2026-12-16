@@ -45,11 +45,13 @@ fn update(s: &mut Inner, index: usize, status: &str, pct: Option<u8>, detail: &s
     let re = regex::Regex::new(r"(?i)https?://\S+").expect("fixed regex");
     let detail: String = re.replace_all(detail,"[URL]").chars().take(500).collect();
     let job = &mut s.jobs[index];
+    let record=job.status!=status||job.detail!=detail||
+        pct.map(|p|p/25)!=job.pct.map(|p|p/25);
     job.status = status.into();
     job.pct = pct;
     job.detail = detail.clone();
     let title = job.title.clone();
-    event(s,status,&title,&detail,pct);
+    if record {event(s,status,&title,&detail,pct);}
 }
 
 impl Default for Queue {
@@ -126,7 +128,9 @@ impl Queue {
     pub fn cancel(&self) { self.cancel.store(true,Ordering::Release); }
 
     pub fn wait_until_idle(&self) {
-        while self.inner.lock().expect("queue lock").busy {
+        loop {
+            let busy=self.inner.lock().expect("queue lock").busy;
+            if !busy {break;}
             thread::sleep(std::time::Duration::from_millis(100));
         }
     }
@@ -188,7 +192,10 @@ impl Queue {
             let result=if batch.local {
                 media::convert(Path::new(&item.url),&batch.folder,&batch.profile,&self.cancel).map(|p|vec![p])
             } else {
-                media::download(&item.url,&batch.folder,&batch.profile,&self.cancel)
+                media::download_observed(&item.url,&batch.folder,&batch.profile,&self.cancel,|status,pct|{
+                    let mut s=self.inner.lock().expect("queue lock");
+                    update(&mut s,index,status,pct,"");
+                })
             };
             let mut s=self.inner.lock().expect("queue lock");
             match result {

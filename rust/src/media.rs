@@ -2,8 +2,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
-    env, ffi::{OsStr, OsString}, fs, io::{Read, Seek, SeekFrom},
-    path::{Path, PathBuf}, process::{Command, Stdio},
+    env, ffi::{OsStr, OsString}, fs, io::{Read, Seek, SeekFrom, Write},
+    path::{Path, PathBuf}, process::{Child, Command, Stdio},
     sync::atomic::{AtomicBool, Ordering}, thread, time::Duration,
 };
 
@@ -51,22 +51,82 @@ impl Profile {
     }
 }
 
-fn executable(name: &str) -> OsString {
+fn executable(name: &str) -> Option<PathBuf> {
     let file = if cfg!(windows) { format!("{name}.exe") } else { name.to_owned() };
-    if let Some(path) = env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(&file))) {
-        if path.is_file() { return path.into_os_string(); }
-    }
-    file.into()
+    let adjacent = env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(&file)));
+    adjacent.into_iter()
+        .chain(env::var_os("PATH").into_iter().flat_map(|p| env::split_paths(&p).collect::<Vec<_>>())
+            .filter(|p| p.is_absolute()).map(|d| d.join(&file)))
+        .find(|path| path.is_file())
 }
 
 fn command(name: &str) -> Command {
-    let mut cmd = Command::new(executable(name));
+    // Never use a relative executable or the implicit Windows current-directory search.
+    let path = executable(name).unwrap_or_else(|| {
+        env::current_exe().ok().and_then(|p|p.parent().map(|d|d.join(format!("missing-{name}-tool"))))
+            .unwrap_or_else(|| if cfg!(windows){PathBuf::from(r"C:\\missing-fala-tool")}else{PathBuf::from("/missing-fala-tool")})
+    });
+    let mut cmd = Command::new(path);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x08000000);
     }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
     cmd
+}
+
+#[cfg(windows)]
+struct Job(windows_sys::Win32::Foundation::HANDLE);
+#[cfg(windows)]
+impl Job {
+    fn attach(child: &Child) -> Option<Self> {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::System::JobObjects::*;
+        // SAFETY: the job is owned by this guard; the child handle is borrowed.
+        unsafe {
+            let handle = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if handle.is_null() { return None; }
+            let job = Self(handle);
+            let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            if SetInformationJobObject(handle, JobObjectExtendedLimitInformation,
+                (&limits as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+                std::mem::size_of_val(&limits) as u32) == 0 { return None; }
+            if AssignProcessToJobObject(handle, child.as_raw_handle().cast()) == 0 { return None; }
+            Some(job)
+        }
+    }
+}
+#[cfg(windows)]
+impl Drop for Job {
+    fn drop(&mut self) {
+        // SAFETY: this guard owns exactly one live job handle.
+        unsafe { windows_sys::Win32::Foundation::CloseHandle(self.0); }
+    }
+}
+
+fn terminate_tree(child: &mut Child) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        if let Some(root)=env::var_os("SystemRoot").map(PathBuf::from).filter(|p|p.is_absolute()) {
+            let _=Command::new(root.join("System32").join("taskkill.exe"))
+                .creation_flags(0x08000000).args(["/PID",&child.id().to_string(),"/T","/F"])
+                .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        }
+    }
+    #[cfg(unix)]
+    {
+        // SAFETY: children are started in their own process group.
+        unsafe { libc::kill(-(child.id() as i32),libc::SIGKILL); }
+    }
+    let _=child.kill();
+    let _=child.wait();
 }
 
 fn sanitize(message: &str) -> String {
@@ -74,52 +134,102 @@ fn sanitize(message: &str) -> String {
     urls.replace_all(message, "[URL]").chars().take(500).collect()
 }
 
-fn run(mut cmd: Command, cancel: &AtomicBool) -> Result<String> {
-    if cancel.load(Ordering::Acquire) { return Err("cancelled".into()); }
-    let mut stdout = tempfile::tempfile().map_err(|e| e.to_string())?;
-    let mut stderr = tempfile::tempfile().map_err(|e| e.to_string())?;
-    cmd.stdin(Stdio::null())
-        .stdout(Stdio::from(stdout.try_clone().map_err(|e| e.to_string())?))
-        .stderr(Stdio::from(stderr.try_clone().map_err(|e| e.to_string())?));
-    let mut child = cmd.spawn().map_err(|e| format!("Cannot start media tool: {e}"))?;
-    let status = loop {
-        if cancel.load(Ordering::Acquire) {
-            #[cfg(windows)]
-            {
-                let _ = command("taskkill").args(["/PID", &child.id().to_string(), "/T", "/F"])
-                    .stdout(Stdio::null()).stderr(Stdio::null()).status();
-            }
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err("cancelled".into());
-        }
-        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? { break status; }
-        thread::sleep(Duration::from_millis(100));
-    };
-    if !status.success() {
-        stderr.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
-        let mut bytes = Vec::new();
-        stderr.take(65536).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
-        return Err(sanitize(&format!("{status}: {}", String::from_utf8_lossy(&bytes))));
+fn parse_progress(line: &str) -> Option<(&'static str, Option<u8>)> {
+    let line=line.trim();
+    if let Some(raw)=line.strip_prefix("FALA_PROGRESS:") {
+        let pct=raw.trim().trim_end_matches('%').trim().parse::<f64>().ok()
+            .filter(|p|p.is_finite()&&(0.0..=100.0).contains(p)).map(|p|p.round() as u8);
+        return Some(("downloading",pct));
     }
-    stdout.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
-    let mut bytes = Vec::new();
-    stdout.take(32 * 1024 * 1024 + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
-    if bytes.len() > 32 * 1024 * 1024 { return Err("Media tool output too large".into()); }
-    String::from_utf8(bytes).map_err(|e| e.to_string())
+    if line=="FALA_PROCESSING" { return Some(("processing",None)); }
+    None
+}
+
+#[derive(Default)]
+struct Tail { pending:Vec<u8> }
+impl Tail {
+    fn read(&mut self, file:&mut fs::File, notify:&mut impl FnMut(&str,Option<u8>)) -> Result<()> {
+        let mut bytes=[0u8;8192];
+        // Bound each pass so a noisy subprocess cannot starve cancellation.
+        for _ in 0..8 {
+            let count=file.read(&mut bytes).map_err(|e|e.to_string())?;
+            if count==0 {break;}
+            for &byte in &bytes[..count] {
+                if byte==b'\n' {
+                    if let Some((status,pct))=parse_progress(&String::from_utf8_lossy(&self.pending)) {notify(status,pct);}
+                    self.pending.clear();
+                } else if self.pending.len()<65536 {self.pending.push(byte);}
+            }
+        }
+        Ok(())
+    }
+}
+
+fn run(cmd:Command,cancel:&AtomicBool)->Result<String> {
+    run_observed(cmd,cancel,|_,_|{})
+}
+
+fn run_observed(mut cmd: Command, cancel: &AtomicBool, mut notify:impl FnMut(&str,Option<u8>)) -> Result<String> {
+    if cancel.load(Ordering::Acquire) { return Err("cancelled".into()); }
+    let stdout=tempfile::NamedTempFile::new().map_err(|e|e.to_string())?;
+    let stderr=tempfile::NamedTempFile::new().map_err(|e|e.to_string())?;
+    // Separate opens give the parent its own read cursor; never seek a shared writer.
+    let mut out_reader=stdout.reopen().map_err(|e|e.to_string())?;
+    let mut err_reader=stderr.reopen().map_err(|e|e.to_string())?;
+    cmd.stdin(Stdio::null()).stdout(Stdio::from(stdout.reopen().map_err(|e|e.to_string())?))
+        .stderr(Stdio::from(stderr.reopen().map_err(|e|e.to_string())?));
+    let mut child=cmd.spawn().map_err(|e|format!("Cannot start media tool: {e}"))?;
+    #[cfg(windows)]
+    let job=Job::attach(&child);
+    let mut out_tail=Tail::default();
+    let mut err_tail=Tail::default();
+    let result=(||->Result<std::process::ExitStatus>{
+        loop {
+            if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
+            out_tail.read(&mut out_reader,&mut notify)?;
+            err_tail.read(&mut err_reader,&mut notify)?;
+            if stdout.as_file().metadata().map_err(|e|e.to_string())?.len()>32*1024*1024 ||
+                stderr.as_file().metadata().map_err(|e|e.to_string())?.len()>32*1024*1024 {
+                return Err("Media tool output too large".into());
+            }
+            if let Some(status)=child.try_wait().map_err(|e|e.to_string())?{return Ok(status);}
+            thread::sleep(Duration::from_millis(100));
+        }
+    })();
+    let status=match result{
+        Ok(status)=>status,
+        Err(e)=>{
+            #[cfg(windows)]
+            drop(job);
+            terminate_tree(&mut child);
+            return Err(e);
+        }
+    };
+    #[cfg(windows)]
+    drop(job);
+    if !status.success(){
+        let mut errors=stderr.reopen().map_err(|e|e.to_string())?;
+        let len=errors.metadata().map_err(|e|e.to_string())?.len();
+        errors.seek(SeekFrom::Start(len.saturating_sub(8192))).map_err(|e|e.to_string())?;
+        let mut bytes=Vec::new();errors.take(8192).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
+        let msg=String::from_utf8_lossy(&bytes);
+        let last=msg.lines().rev().find(|line|!line.trim().is_empty()&&parse_progress(line).is_none()).unwrap_or("");
+        return Err(sanitize(&format!("{status}: {last}")));
+    }
+    let mut bytes=Vec::new();
+    stdout.reopen().map_err(|e|e.to_string())?.take(32*1024*1024+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
+    if bytes.len()>32*1024*1024 {return Err("Media tool output too large".into());}
+    String::from_utf8(bytes).map_err(|e|e.to_string())
 }
 
 pub fn tools_available() -> bool {
-    ["ffmpeg","ffprobe"].iter().all(|name| command(name).arg("-version")
-        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
-        .status().map(|s| s.success()).unwrap_or(false))
+    ["ffmpeg","ffprobe"].iter().all(|name| executable(name).is_some())
 }
 
 fn ffmpeg_location() -> Option<PathBuf> {
-    let path = PathBuf::from(executable("ffmpeg"));
-    if path.is_absolute() && PathBuf::from(executable("ffprobe")).parent() == path.parent() {
-        path.parent().map(Path::to_owned)
-    } else { None }
+    let path=executable("ffmpeg")?;
+    let probe=executable("ffprobe")?;
+    if path.parent()==probe.parent(){path.parent().map(Path::to_owned)}else{None}
 }
 
 pub fn is_http(s: &str) -> bool {
@@ -145,7 +255,7 @@ pub fn duration_label(seconds: Option<f64>) -> String {
 pub fn resolve(query: &str, source: &str, cancel: &AtomicBool) -> Result<Vec<Item>> {
     let target = search_target(query, source, 15)?;
     let mut cmd = command("yt-dlp");
-    cmd.args(["--ignore-config","--skip-download","--flat-playlist","--dump-single-json",
+    cmd.args(["--ignore-config","--no-plugin-dirs","--skip-download","--flat-playlist","--dump-single-json",
         "--no-warnings","--playlist-end","200","--", &target]);
     let raw = run(cmd, cancel)?;
     let info: Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
@@ -169,8 +279,11 @@ pub fn resolve(query: &str, source: &str, cancel: &AtomicBool) -> Result<Vec<Ite
 
 pub fn download_args(profile: &Profile, output: &Path) -> Result<Vec<OsString>> {
     profile.validate()?;
-    let mut args: Vec<OsString> = ["--ignore-config","--no-overwrites","--windows-filenames",
-        "--no-progress","--print","after_move:%(filepath)j","--no-simulate","-o"]
+    let mut args: Vec<OsString> = ["--ignore-config","--no-plugin-dirs","--no-overwrites","--windows-filenames",
+        "--progress","--newline","--color","never","--progress-delta","0.3",
+        "--progress-template","download:FALA_PROGRESS:%(progress._percent_str)s",
+        "--progress-template","postprocess:FALA_PROCESSING",
+        "--print","after_move:%(filepath)j","--no-simulate","-o"]
         .into_iter().map(OsString::from).collect();
     args.push(output.join(format!("%(title).120s [%(extractor_key)s-%(id)s] [{}].%(ext)s", profile.name())).into_os_string());
     if !profile.playlist { args.push("--no-playlist".into()); }
@@ -191,12 +304,16 @@ pub fn download_args(profile: &Profile, output: &Path) -> Result<Vec<OsString>> 
 }
 
 pub fn download(url: &str, output: &Path, profile: &Profile, cancel: &AtomicBool) -> Result<Vec<PathBuf>> {
+    download_observed(url,output,profile,cancel,|_,_|{})
+}
+
+pub fn download_observed(url: &str, output: &Path, profile: &Profile, cancel: &AtomicBool, notify:impl FnMut(&str,Option<u8>)) -> Result<Vec<PathBuf>> {
     if !is_http(url) && !url.starts_with("ytsearch1:") { return Err("Invalid download target".into()); }
     fs::create_dir_all(output).map_err(|e| e.to_string())?;
     let output = output.canonicalize().map_err(|e| e.to_string())?;
     let mut cmd = command("yt-dlp");
     cmd.args(download_args(profile, &output)?).arg("--").arg(url);
-    let raw = run(cmd, cancel)?;
+    let raw = run_observed(cmd, cancel, notify)?;
     let paths: Vec<PathBuf> = raw.lines().filter_map(|line| serde_json::from_str::<String>(line).ok())
         .map(PathBuf::from).filter_map(|p| p.canonicalize().ok())
         .filter(|p| p.is_file() && p.starts_with(&output)).collect();
@@ -236,11 +353,32 @@ pub fn convert(source: &Path, folder: &Path, profile: &Profile, cancel: &AtomicB
     for index in 1..=10000 {
         let name = if index == 1 { format!("{stem}.{ext}") } else { format!("{stem} ({index}).{ext}") };
         let target = folder.join(name);
-        // Hard links publish the completed file without overwriting an existing export.
-        match fs::hard_link(&output, &target) {
-            Ok(()) => return Ok(target),
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e.to_string()),
+        // Fast atomic publication on NTFS; copy without overwrite on FAT/exFAT.
+        match fs::hard_link(&output,&target) {
+            Ok(())=>return Ok(target),
+            Err(e) if e.kind()==std::io::ErrorKind::AlreadyExists=>continue,
+            Err(_)=>{
+                let mut src=fs::File::open(&output).map_err(|e|e.to_string())?;
+                match fs::OpenOptions::new().write(true).create_new(true).open(&target) {
+                    Ok(mut dst)=>{
+                        let result=(||->Result<()>{
+                            let mut buf=[0u8;65536];
+                            loop{
+                                if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
+                                let n=src.read(&mut buf).map_err(|e|e.to_string())?;
+                                if n==0{break;}
+                                dst.write_all(&buf[..n]).map_err(|e|e.to_string())?;
+                            }
+                            dst.sync_all().map_err(|e|e.to_string())
+                        })();
+                        drop(dst);
+                        if let Err(e)=result{let _=fs::remove_file(&target);return Err(e);}
+                        return Ok(target);
+                    }
+                    Err(e) if e.kind()==std::io::ErrorKind::AlreadyExists=>continue,
+                    Err(e)=>return Err(e.to_string()),
+                }
+            }
         }
     }
     Err("Too many existing exports".into())
@@ -251,6 +389,13 @@ mod tests {
     use super::*;
     fn profile(codec: &str) -> Profile {
         Profile {codec:codec.into(),quality:"192".into(),height:0,tags:true,playlist:false}
+    }
+    #[test] fn progress_is_validated() {
+        assert_eq!(parse_progress("FALA_PROGRESS: 42.6%"),Some(("downloading",Some(43))));
+        assert_eq!(parse_progress("FALA_PROGRESS: NA"),Some(("downloading",None)));
+        assert_eq!(parse_progress("FALA_PROGRESS: 999%"),Some(("downloading",None)));
+        assert_eq!(parse_progress("FALA_PROCESSING"),Some(("processing",None)));
+        assert_eq!(parse_progress("https://example.invalid"),None);
     }
     #[test] fn profiles_do_not_collide() {
         assert_ne!(profile("mp4").name(),profile("mp3").name());
