@@ -1,0 +1,36 @@
+name: Fala Rust preview
+on:
+  push:
+    branches: ['migration/rust']
+    paths: ['rust/**', 'index.html', 'assets/Fala.ico', '.github/workflows/rust-preview.yml']
+  pull_request:
+    paths: ['rust/**', 'index.html', 'assets/Fala.ico', '.github/workflows/rust-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: cargo +stable test --manifest-path rust/Cargo.toml
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable test --manifest-path rust/Cargo.toml --features gui
+      - run: cargo +stable build --manifest-path rust/Cargo.toml --release --features gui --bin fala-desktop
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Fala-Rust-preview-Windows-x64
+          path: rust/target/release/fala-desktop.exe
+          if-no-files-found: error
