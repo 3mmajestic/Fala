@@ -4,6 +4,9 @@ use std::{io::{Read,Write},net::{TcpListener,TcpStream,Shutdown},process::{Comma
 // Serve a complete HTTP response and close the write side gracefully.
 // Windows can reset connections when a socket is dropped with unread data.
 fn serve_media(mut stream:TcpStream,bytes:&[u8])->std::io::Result<()>{
+    // Winsock can inherit nonblocking mode from the listening socket.
+    // Normalize accepted streams before applying blocking I/O timeouts.
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(2)))?;
     stream.set_write_timeout(Some(Duration::from_secs(5)))?;
     let mut request=Vec::new();
@@ -96,6 +99,43 @@ fn http_fixture_supports_head_and_byte_ranges(){
     let full=request("GET /sample.mp4 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     assert!(full.ends_with("\r\n\r\nabcdef"));
     worker.join().unwrap();
+}
+
+#[test]
+fn nonblocking_listener_accepts_delayed_http_request(){
+    let listener=TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let addr=listener.local_addr().unwrap();
+    let (accepted,ready)=std::sync::mpsc::channel();
+    let worker=thread::spawn(move||{
+        let deadline=std::time::Instant::now()+Duration::from_secs(5);
+        let stream=loop{
+            match listener.accept(){
+                Ok((stream,_))=>break stream,
+                Err(e) if e.kind()==std::io::ErrorKind::WouldBlock=>{
+                    assert!(std::time::Instant::now()<deadline,"accept timed out");
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(e)=>panic!("accept failed: {e}"),
+            }
+        };
+        // Force the mode explicitly, so the regression is exercised on Unix too.
+        stream.set_nonblocking(true).unwrap();
+        accepted.send(()).unwrap();
+        serve_media(stream,b"abcdef").unwrap();
+    });
+    let mut client=TcpStream::connect(addr).unwrap();
+    client.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    ready.recv_timeout(Duration::from_secs(5)).unwrap();
+    // Ensure the server has entered its read before the client sends headers.
+    thread::sleep(Duration::from_millis(150));
+    client.write_all(b"GET /sample.mp4 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n").unwrap();
+    client.shutdown(Shutdown::Write).unwrap();
+    let mut response=String::new();
+    client.read_to_string(&mut response).unwrap();
+    worker.join().unwrap();
+    assert!(response.starts_with("HTTP/1.1 200 OK"));
+    assert!(response.ends_with("\r\n\r\nabcdef"));
 }
 
 #[test]
