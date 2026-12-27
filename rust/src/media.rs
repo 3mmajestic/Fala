@@ -185,7 +185,14 @@ fn run(cmd:Command,cancel:&AtomicBool)->Result<String> {
     run_observed(cmd,cancel,None,|_,_|{})
 }
 
-fn run_observed(mut cmd: Command, cancel: &AtomicBool, timeout:Option<Duration>, mut notify:impl FnMut(&str,Option<u8>)) -> Result<String> {
+fn run_observed(cmd: Command, cancel: &AtomicBool, timeout:Option<Duration>, notify:impl FnMut(&str,Option<u8>)) -> Result<String> {
+    let (output,failure)=run_captured(cmd,cancel,timeout,notify)?;
+    match failure {Some(e)=>Err(e),None=>Ok(output)}
+}
+
+/// Returns the output together with the tool's own failure, if any. A failed
+/// playlist download still reports the files that it finished.
+fn run_captured(mut cmd: Command, cancel: &AtomicBool, timeout:Option<Duration>, mut notify:impl FnMut(&str,Option<u8>)) -> Result<(String,Option<String>)> {
     if cancel.load(Ordering::Acquire) { return Err("cancelled".into()); }
     let stdout=tempfile::NamedTempFile::new().map_err(|e|e.to_string())?;
     let stderr=tempfile::NamedTempFile::new().map_err(|e|e.to_string())?;
@@ -229,18 +236,22 @@ fn run_observed(mut cmd: Command, cancel: &AtomicBool, timeout:Option<Duration>,
     };
     #[cfg(windows)]
     drop(job);
+    let mut failure=None;
     if !status.success(){
         let mut errors=stderr.reopen().map_err(|e|e.to_string())?;
         let len=errors.metadata().map_err(|e|e.to_string())?.len();
         errors.seek(SeekFrom::Start(len.saturating_sub(8192))).map_err(|e|e.to_string())?;
         let mut bytes=Vec::new();errors.take(8192).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
         let msg=String::from_utf8_lossy(&bytes);
-        return Err(sanitize(&format!("{status}: {}",error_line(&msg))));
+        failure=Some(sanitize(&format!("{status}: {}",error_line(&msg))));
     }
     let mut bytes=Vec::new();
     stdout.reopen().map_err(|e|e.to_string())?.take(32*1024*1024+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
     if bytes.len()>32*1024*1024 {return Err("Media tool output too large".into());}
-    String::from_utf8(bytes).map_err(|e|e.to_string())
+    match String::from_utf8(bytes) {
+        Ok(output)=>Ok((output,failure)),
+        Err(e)=>Err(failure.unwrap_or_else(||e.to_string())),
+    }
 }
 
 pub fn tools_available() -> bool {
@@ -345,7 +356,9 @@ pub fn download_observed(url: &str, output: &Path, profile: &Profile, cancel: &A
     let workspace=tempfile::Builder::new().prefix(".fala-download-").tempdir_in(&output).map_err(|e|e.to_string())?;
     let staging=workspace.path().canonicalize().map_err(|e|e.to_string())?;
     cmd.args(download_args(profile, &staging)?).arg("--").arg(url);
-    let raw=run_observed(cmd,cancel,None,notify)?;
+    let (raw,failure)=run_captured(cmd,cancel,None,notify)?;
+    // One broken playlist entry must not discard the entries that succeeded.
+    if let Some(e)=failure.as_ref().filter(|_|!profile.playlist){return Err(e.clone());}
     if cancel.load(Ordering::Acquire){return Err("cancelled".into());}
     let mut paths=Vec::new();
     let mut seen=std::collections::HashSet::new();
@@ -354,7 +367,7 @@ pub fn download_observed(url: &str, output: &Path, profile: &Profile, cancel: &A
         if path.parent()!=Some(staging.as_path())||!path.is_file()||!seen.insert(path.clone()){continue;}
         paths.push(path);
     }
-    if paths.is_empty(){return Err("noOutput".into());}
+    if paths.is_empty(){return Err(failure.unwrap_or_else(||"noOutput".into()));}
     let mut published=Vec::new();
     for path in paths{
         // Once a complete file has been published, preserve it even if a
@@ -363,6 +376,7 @@ pub fn download_observed(url: &str, output: &Path, profile: &Profile, cancel: &A
     }
     // TempDir removes only our own workspace after yt-dlp/FFmpeg has stopped.
     // On power loss or forced termination it can remain; never auto-sweep it.
+    if let Some(e)=failure{return Err(format!("{e} (files saved: {})",published.len()));}
     Ok(published)
 }
 

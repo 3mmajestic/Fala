@@ -210,7 +210,9 @@ impl Queue {
         if s.busy { return Err("checkQueue".into()); }
         let indices: Vec<_> = s.jobs.iter().enumerate().filter(|(_,j)| j.status=="failed").map(|(i,_)|i).collect();
         if indices.is_empty() { return Err("checkQueue".into()); }
-        let batch = s.batch.clone().ok_or("checkQueue")?;
+        let mut batch = s.batch.clone().ok_or("checkQueue")?;
+        // The folder may have been changed because saving to the old one failed.
+        batch.folder = s.folder.clone();
         for i in &indices {
             let j = &mut s.jobs[*i];
             j.status = "waiting".into(); j.pct=None; j.detail.clear();
