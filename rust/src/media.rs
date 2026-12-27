@@ -60,10 +60,18 @@ fn executable(name: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+/// Bitdefender gives Chrome an SSLKEYLOGFILE on its own virtual disk, and Fala
+/// inherits it when it is opened from the browser. yt-dlp cannot open that file
+/// and then fails every HTTPS request. Media tools never need to log TLS keys.
+fn drop_tls_key_log(cmd: &mut Command) {
+    cmd.env_remove("SSLKEYLOGFILE");
+}
+
 fn command(name: &str) -> Result<Command> {
     // Fail closed rather than inventing an executable path or searching the cwd.
     let path=executable(name).ok_or_else(||format!("toolMissing:{name}"))?;
     let mut cmd = Command::new(path);
+    drop_tls_key_log(&mut cmd);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -143,6 +151,16 @@ fn parse_progress(line: &str) -> Option<(&'static str, Option<u8>)> {
     None
 }
 
+/// The line that explains a failure. yt-dlp ends with a summary that only counts
+/// "unexpected error(s)"; the cause is in the lines before it.
+fn error_line(output: &str) -> &str {
+    let mut lines=output.lines().rev().map(str::trim).filter(|line|!line.is_empty()&&parse_progress(line).is_none());
+    let last=lines.next().unwrap_or("");
+    if !last.contains("unexpected error(s)") {return last;}
+    lines.find(|line|line.contains("Unexpected error:"))
+        .map(|line|line.split("; please report this issue").next().unwrap_or(line)).unwrap_or(last)
+}
+
 #[derive(Default)]
 struct Tail { pending:Vec<u8> }
 impl Tail {
@@ -217,8 +235,7 @@ fn run_observed(mut cmd: Command, cancel: &AtomicBool, timeout:Option<Duration>,
         errors.seek(SeekFrom::Start(len.saturating_sub(8192))).map_err(|e|e.to_string())?;
         let mut bytes=Vec::new();errors.take(8192).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
         let msg=String::from_utf8_lossy(&bytes);
-        let last=msg.lines().rev().find(|line|!line.trim().is_empty()&&parse_progress(line).is_none()).unwrap_or("");
-        return Err(sanitize(&format!("{status}: {last}")));
+        return Err(sanitize(&format!("{status}: {}",error_line(&msg))));
     }
     let mut bytes=Vec::new();
     stdout.reopen().map_err(|e|e.to_string())?.take(32*1024*1024+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
@@ -518,6 +535,20 @@ mod tests {
         assert_eq!(fs::read(existing).unwrap(),b"previous");
         assert_eq!(fs::read(metadata).unwrap(),b"keep");
         assert!(!d.path().join("song (3).mp3").exists());
+    }
+    #[test] fn media_tools_do_not_inherit_a_tls_key_log() {
+        let mut cmd=Command::new("yt-dlp");
+        cmd.env("SSLKEYLOGFILE","unreachable.log");
+        drop_tls_key_log(&mut cmd);
+        assert!(cmd.get_envs().any(|(key,value)|key==OsStr::new("SSLKEYLOGFILE")&&value.is_none()));
+    }
+    #[test] fn failure_shows_the_cause_instead_of_the_summary() {
+        let summary="ERROR: Unable to handle request: Unsupported url scheme: \"https\" (websockets) + 2 unexpected error(s)";
+        let cause="ERROR: [urllib] Unexpected error: PermissionError: [Errno 13] Permission denied: 'x.log'";
+        assert_eq!(error_line(&format!("{cause}; please report this issue on  https://example.com\n{summary}\n\n")),cause);
+        assert_eq!(error_line(summary),summary);
+        assert_eq!(error_line("ERROR: first\nERROR: Video unavailable\nFALA_PROCESSING\n"),"ERROR: Video unavailable");
+        assert_eq!(error_line(""),"");
     }
     #[test] fn output_folder_is_not_an_output_template() {
         let folder=Path::new("100% music");
