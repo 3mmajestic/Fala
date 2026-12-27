@@ -3,7 +3,11 @@ use std::{io::{Read,Write},net::{TcpListener,TcpStream,Shutdown},process::{Comma
 
 // Serve a complete HTTP response and close the write side gracefully.
 // Windows can reset connections when a socket is dropped with unread data.
-fn serve_media(mut stream:TcpStream,bytes:&[u8])->std::io::Result<()>{
+fn serve_media(stream:TcpStream,bytes:&[u8])->std::io::Result<()>{
+    serve(stream,|_|Some(("video/mp4",bytes)))
+}
+
+fn serve<'a>(mut stream:TcpStream,route:impl Fn(&str)->Option<(&'static str,&'a [u8])>)->std::io::Result<()>{
     // Winsock can inherit nonblocking mode from the listening socket.
     // Normalize accepted streams before applying blocking I/O timeouts.
     stream.set_nonblocking(false)?;
@@ -19,7 +23,10 @@ fn serve_media(mut stream:TcpStream,bytes:&[u8])->std::io::Result<()>{
     }
     let headers=String::from_utf8_lossy(&request);
     let mut lines=headers.lines();
-    let method=lines.next().unwrap_or("").split_whitespace().next().unwrap_or("");
+    let mut first=lines.next().unwrap_or("").split_whitespace();
+    let method=first.next().unwrap_or("");
+    let found=route(first.next().unwrap_or(""));
+    let (kind,bytes)=found.unwrap_or(("text/plain",b""));
     let range=lines.filter_map(|line|line.split_once(':'))
         .find(|(name,_)|name.eq_ignore_ascii_case("range"))
         .map(|(_,value)|value.trim());
@@ -49,8 +56,9 @@ fn serve_media(mut stream:TcpStream,bytes:&[u8])->std::io::Result<()>{
             extra=format!("Content-Range: bytes */{}\r\n",bytes.len());
         }
     }
+    if found.is_none(){status="404 Not Found";extra.clear();}
     let body=if valid{&bytes[start..=end]}else{&[]};
-    let header=format!("HTTP/1.1 {status}\r\nContent-Type: video/mp4\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\n{extra}Connection: close\r\n\r\n",body.len());
+    let header=format!("HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\n{extra}Connection: close\r\n\r\n",body.len());
     stream.write_all(header.as_bytes())?;
     if method!="HEAD"{stream.write_all(body)?;}
     stream.flush()?;
@@ -202,4 +210,50 @@ fn http_video_survives_audio_export_and_reports_progress(){
     stop.store(true,Ordering::Release);
     worker.join().unwrap();
     if let Err(payload)=result{std::panic::resume_unwind(payload);}
+}
+
+#[test]
+fn playlist_keeps_finished_files_when_one_entry_fails(){
+    let required=std::env::var_os("FALA_REQUIRE_MEDIA_TESTS").is_some();
+    let yt=Command::new("yt-dlp").arg("--version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s|s.success());
+    if !media::tools_available()||!yt{
+        assert!(!required,"CI requires FFmpeg and yt-dlp");
+        return;
+    }
+    let dir=tempfile::tempdir().unwrap();
+    let source=dir.path().join("sample.mp4");
+    assert!(Command::new("ffmpeg").args(["-nostdin","-v","error","-f","lavfi","-i","color=s=128x96:d=1","-f","lavfi","-i","sine=duration=1","-c:v","libx264","-c:a","aac"]).arg(&source).status().unwrap().success());
+    let clip=std::fs::read(&source).unwrap();
+    let listener=TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let addr=listener.local_addr().unwrap();
+    let stop=Arc::new(AtomicBool::new(false));
+    let flag=stop.clone();
+    let worker=thread::spawn(move||{
+        let page:&[u8]=b"<html><head><title>Mix</title></head><body><video src='/one.mp4'></video><video src='/missing.mp4'></video><video src='/two.mp4'></video></body></html>";
+        while !flag.load(Ordering::Acquire){
+            match listener.accept(){
+                Ok((stream,_))=>{
+                    let sent=serve(stream,|path|match path{
+                        "/list"=>Some(("text/html",page)),
+                        "/one.mp4"|"/two.mp4"=>Some(("video/mp4",clip.as_slice())),
+                        _=>None,
+                    });
+                    if let Err(e)=sent{eprintln!("HTTP fixture: {e}");}
+                }
+                Err(e) if e.kind()==std::io::ErrorKind::WouldBlock=>thread::sleep(Duration::from_millis(10)),
+                Err(_)=>break,
+            }
+        }
+    });
+    let output=dir.path().join("out");
+    let p=Profile{codec:"mp4".into(),quality:"192".into(),height:0,tags:false,playlist:true};
+    let result=media::download(&format!("http://{addr}/list"),&output,&p,&AtomicBool::new(false));
+    stop.store(true,Ordering::Release);
+    worker.join().unwrap();
+    let error=result.expect_err("the broken entry must still be reported");
+    assert!(error.contains("404")&&error.ends_with("(files saved: 2)"),"{error}");
+    let names:Vec<_>=std::fs::read_dir(&output).unwrap().map(|e|e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    assert_eq!(names.len(),2,"{names:?}");
+    assert!(names.iter().all(|n|n.ends_with(".mp4")),"{names:?}");
 }

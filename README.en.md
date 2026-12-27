@@ -101,7 +101,7 @@ Install Rust (rustup), Microsoft C++ Build Tools and the required media tools. F
 
 Dependencies are pinned in Cargo.lock. GitHub Actions handles Windows builds, integration tests and dependency audits.
 
-[Rust and CLI documentation](rust/README.md) · [GitHub Actions](https://github.com/3mmajestic/Fala/actions) · [v0.3.0 release notes](docs/releases/v0.3.0.md)
+[Rust and CLI documentation](rust/README.md) · [GitHub Actions](https://github.com/3mmajestic/Fala/actions) · [v0.3.1 release notes](docs/releases/v0.3.1.md)
 
 ## License
 

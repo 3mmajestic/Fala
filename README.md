@@ -101,7 +101,7 @@ Zainstaluj Rust (rustup), Microsoft C++ Build Tools oraz wymagane narzędzia mul
 
 Zależności są przypięte w Cargo.lock. Kompilacje Windows, testy integracyjne i audyt zależności wykonuje GitHub Actions.
 
-[Dokumentacja Rust i CLI](rust/README.md) · [GitHub Actions](https://github.com/3mmajestic/Fala/actions) · [Informacje o v0.3.0](docs/releases/v0.3.0.md)
+[Dokumentacja Rust i CLI](rust/README.md) · [GitHub Actions](https://github.com/3mmajestic/Fala/actions) · [Informacje o v0.3.1](docs/releases/v0.3.1.md)
 
 ## Licencja
 

@@ -48,9 +48,13 @@ fn failed_local_job_can_be_retried_without_duplicate_history(){
     assert_eq!(queue.snapshot(false)["jobs"][0]["status"],"failed");
     assert_eq!(queue.snapshot(false)["history"].as_array().unwrap().len(),0);
     assert!(Command::new("ffmpeg").args(["-nostdin","-v","error","-f","lavfi","-i","sine=duration=1","-c:a","aac"]).arg(&source).status().unwrap().success());
+    let chosen=d.path().join("chosen");
+    std::fs::create_dir(&chosen).unwrap();
+    queue.set_folder(chosen.clone()).unwrap();
     queue.retry_failed().unwrap();wait();
     assert_eq!(queue.snapshot(false)["jobs"][0]["status"],"done");
     assert_eq!(queue.snapshot(false)["history"].as_array().unwrap().len(),1);
+    assert!(chosen.join("missing.mp3").is_file(),"retry must use the newly chosen folder");
     assert!(source.is_file());
     assert!(queue.retry_failed().is_err());
 }

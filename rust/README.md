@@ -1,4 +1,4 @@
-# Fala — native Rust (v0.3.0)
+# Fala — native Rust (v0.3.1)
 
 Natywny interfejs egui/eframe, bez HTML, JavaScript, Tauri i WebView2.
 Kod poprzedniego wydania jest dostępny w tagu v0.2.0. Rust steruje
@@ -75,6 +75,12 @@ Każde pobieranie korzysta z osobnego katalogu `.fala-download-*` w folderze doc
 ## Licencja i pojedynczy EXE
 
 Kod Fali: MIT (../LICENSE). Build_EXE.bat przygotowuje informacje o licencjach z rzeczywistych zależności Cargo i osadza je w pliku Fala.exe. W ustawieniach → O programie → Licencje i autorzy można czytać, wyszukiwać i kopiować teksty bez internetu. Zwykły `cargo run --features gui --bin fala-desktop` bez wygenerowanego pakietu jest buildem deweloperskim i pokazuje jedynie licencję Fali oraz roboczy indeks. CI udostępnia sam EXE z SHA-256 oraz osobny artefakt audytowy. yt-dlp, FFmpeg i FFprobe nadal wymagają osobnej instalacji. Wymagana końcowa weryfikacja licencji zależności przed dystrybucją.
+
+## v0.3.1
+
+Poprawki pobierania, ponawiania i playlist w CLI; bez zmiany wersji zależności. Zobacz [informacje o wydaniu](../docs/releases/v0.3.1.md).
+
+Audyt pomija jedną podatność: RUSTSEC-2026-0724 w `zbus` 5.19.0. Biblioteka trafia do projektu przez `rfd` → `ashpd` tylko na Linuksie i systemach BSD, więc nie ma jej w `Fala.exe` dla Windows. Poprawka wymaga `zbus` 6.9.0. Usuń wyjątek z workflow, gdy `rfd` przejdzie na poprawioną wersję.
 
 ## v0.3.0
 
